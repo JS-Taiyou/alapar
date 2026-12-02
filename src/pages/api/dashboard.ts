@@ -54,47 +54,39 @@ export const GET: APIRoute = async (ctx) => {
     ? (targetRegistry.lastModified?.toISOString() ?? null)
     : await getStamp(registryId);
 
-  const { transactions } = await getCachedTransactions(
-    registryId,
-    () => getActiveTransactions(registryId),
-    stamp,
-  );
-  const transactionPayments = await getTransactionPaymentsForRegistry(registryId);
-  // Use persisted deltas for the authoritative balance (exact NUMERIC sum,
-  // no floating-point residue). Falls back to the in-memory calculation if
-  // the deltas table doesn't exist yet (pre-migration).
-  let balance: number;
-  try {
-    balance = await getBalanceFromDeltas(userId, registryId);
-  } catch {
-    balance = await calculateBalance(userId, registryId, transactions);
-  }
-  const candidates = await getCachedSpawnCandidates(
-    registryId,
-    () => getSpawnCandidates(registryId),
-    stamp,
-  );
+  // Fan out every independent read in one parallel hop instead of running them
+  // sequentially. Balance still falls back to in-memory calculation if the
+  // deltas table doesn't exist yet (pre-migration).
+  const [{ transactions }, transactionPayments, deltaBalance, candidates, otherParticipants] =
+    await Promise.all([
+      getCachedTransactions(registryId, () => getActiveTransactions(registryId), stamp),
+      getTransactionPaymentsForRegistry(registryId),
+      getBalanceFromDeltas(userId, registryId).catch(() => null),
+      getCachedSpawnCandidates(registryId, () => getSpawnCandidates(registryId), stamp),
+      isActiveRegistry
+        ? Promise.resolve(null)
+        : Promise.all([getUsers(registryId), getEntities(registryId, userId)]),
+    ]);
+
+  const balance =
+    deltaBalance !== null ? deltaBalance : await calculateBalance(userId, registryId, transactions);
 
   let participants: { id: string; name: string; color: string }[];
   let entities: { id: string; name: string; color: string }[];
   let defaultSplit: unknown;
 
-  if (isActiveRegistry) {
+  if (isActiveRegistry || !otherParticipants) {
     participants = ctx.locals.participants;
     entities = ctx.locals.entities;
     defaultSplit = ctx.locals.activeRegistry?.defaultSplit ?? null;
   } else {
-    const [users, ents] = await Promise.all([
-      getUsers(registryId),
-      getEntities(registryId, userId),
-    ]);
+    const [users, ents] = otherParticipants;
     participants = [
       ...users.map((u) => ({ id: u.id, name: u.name, color: u.color })),
       ...ents.map((e) => ({ id: e.id, name: e.name, color: e.color })),
     ];
     entities = ents;
-    const reg = ctx.locals.registries.find((r) => r.id === registryId);
-    defaultSplit = reg?.defaultSplit ?? null;
+    defaultSplit = targetRegistry?.defaultSplit ?? null;
   }
 
   const participantMap = new Map(participants.map((p) => [p.id, p]));

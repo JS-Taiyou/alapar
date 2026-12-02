@@ -4,9 +4,9 @@ import SidebarIsland from "@/components/dashboard/SidebarIsland.astro";
 import ExerciseCard from "@/components/history/ExerciseCard.astro";
 import PaywallCard from "@/components/history/PaywallCard.astro";
 import SearchBar from "@/components/dashboard/SearchBar";
-import { getExercises, getTransactionsByExercise } from "@/lib/store";
+import { getExercisePersonalTotals, getExercises } from "@/lib/store";
+import { getSidebarServerProps } from "@/lib/sidebar-props";
 import { formatCalendarDate, t as translate } from "@/lib/i18n";
-import { getRegistryPlan } from "@/lib/entitlements";
 import type { Exercise } from "@/lib/types";
 
 const registryId = Astro.locals.activeRegistry?.id;
@@ -21,19 +21,22 @@ let personalTotals = new Map<string, number>();
 /** Null when the registry has full history (pro/grandfathered). */
 let lockedCount: number | null = null;
 
+const [fetchedExercises, sidebarProps] = await Promise.all([
+  registryId ? getExercises(registryId) : Promise.resolve([] as Exercise[]),
+  getSidebarServerProps(Astro),
+]);
+
 if (registryId) {
-  exercises = await getExercises(registryId);
+  exercises = fetchedExercises;
   const currentUserId = Astro.locals.user ? Astro.locals.user.id : "";
 
   // Free plan: only the NEWEST closed exercise is visible; older ones
   // render as locked placeholder rows (the paywall IS the discovery —
   // hiding history silently would just look like data loss).
   //
-  // This shapes the VIEW, not the data: `exercises` still holds everything
-  // (needed for lockedCount + the empty-state check); only `visible` feeds
-  // the per-exercise work below. getExercises orders by end_date DESC, so
-  // slice(0, N) is "the N newest cuts".
-  const planInfo = await getRegistryPlan(registryId);
+  // Middleware already computed activeRegistryPlan — reuse it instead of
+  // issuing a second getRegistryPlan query.
+  const planInfo = Astro.locals.activeRegistryPlan;
   if (
     planInfo && !planInfo.isPro &&
     exercises.length > planInfo.limits.maxClosedExercisesVisible
@@ -44,39 +47,11 @@ if (registryId) {
     ? exercises
     : exercises.slice(0, planInfo!.limits.maxClosedExercisesVisible);
 
-  // Personal totals run ONLY for visible exercises: each one costs a
-  // per-exercise transaction query, so including locked rows on a free
-  // registry with years of history would be an unbounded N+1 pile for
-  // numbers that are never rendered.
-  await Promise.all(visible.map(async (ex) => {
-    const txs = await getTransactionsByExercise(ex.id);
-    const total = txs.reduce((sum, tx) => {
-      if (tx.type === "pago" || tx.type === "ajuste") {
-        if (tx.userPaid === currentUserId) {
-          return sum + tx.originalAmount;
-        }
-        const isInSplit = tx.splitJson.splits.some((s) =>
-          s.userId === currentUserId
-        );
-        if (isInSplit) return sum - tx.originalAmount;
-        return sum;
-      }
-      const isPaidByMe = tx.userPaid === currentUserId;
-      const userSplit = tx.splitJson.splits.find((s) =>
-        s.userId === currentUserId
-      );
-      const divisor = tx.type === "parcialidad" && tx.installmentTotal
-        ? tx.installmentTotal
-        : 1;
-      const perInstallmentTotal = tx.originalAmount / divisor;
-      const perInstallmentSplit = (userSplit?.amount ?? 0) / divisor;
-      const personalBalance = isPaidByMe
-        ? perInstallmentTotal - perInstallmentSplit
-        : -perInstallmentSplit;
-      return sum + personalBalance;
-    }, 0);
-    personalTotals.set(ex.id, total);
-  }));
+  // One batched SQL query (plus immutable in-memory cache) instead of N+1.
+  personalTotals = await getExercisePersonalTotals(
+    visible.map((ex) => ex.id),
+    currentUserId,
+  );
 
   // Group only the visible (newest) exercises; locked ones render as a
   // single locked-rows block, not as hidden history.
@@ -91,7 +66,7 @@ if (registryId) {
 
 <Dashboard title={t("history.page_title")}>
   <div class="flex h-screen overflow-hidden">
-    <SidebarIsland />
+    <SidebarIsland sidebarProps={sidebarProps} />
     <main class="flex-1 overflow-y-auto custom-scrollbar">
     <div class="max-w-2xl mx-auto px-4 py-8">
       <header class="mb-8 flex items-center justify-between">

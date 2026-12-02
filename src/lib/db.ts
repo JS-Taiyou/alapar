@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import pg from "pg";
 import type { PoolClient, QueryResult } from "pg";
 import { env, isDev } from "./env";
@@ -31,6 +32,45 @@ const LOCAL_FALLBACK = "postgresql://alapar:alapar@localhost:5432/alapar";
  */
 let runtimeConnectionString: string | null = null;
 let pool: pg.Pool | null = null;
+
+/**
+ * Per-request idle client pool for Hyperdrive.
+ *
+ * Cloudflare's rule is "no socket crosses request boundaries" — opening a new
+ * `pg.Client` for every single statement inside one request is unnecessarily
+ * chatty (each `connect()` is a Postgres startup handshake), while sharing a
+ * single client across `Promise.all` would serialize queries inside `pg`.
+ *
+ * Keeping an idle list scoped to one request via `AsyncLocalStorage` gives us
+ * both: sequential queries reuse one connected client, concurrent queries in
+ * `Promise.all` open parallel clients against Hyperdrive's pool, and every
+ * client is closed when the request exits (or when a late streaming query
+ * finishes).
+ */
+interface RequestDbScope {
+  idle: pg.Client[];
+  closed: boolean;
+}
+
+const requestDbStorage = new AsyncLocalStorage<RequestDbScope>();
+
+/**
+ * Scope Hyperdrive client reuse to a single HTTP request. Outside a scope
+ * (e.g. unit tests) every `query()` falls back to a one-shot client.
+ */
+export async function withRequestDb<T>(fn: () => Promise<T>): Promise<T> {
+  if (!runtimeConnectionString) return await fn();
+  const scope: RequestDbScope = { idle: [], closed: false };
+  try {
+    return await requestDbStorage.run(scope, fn);
+  } finally {
+    scope.closed = true;
+    while (scope.idle.length > 0) {
+      const client = scope.idle.pop()!;
+      void client.end().catch(() => {});
+    }
+  }
+}
 
 export function setRuntimeConnectionString(connectionString: string): void {
   if (pool) return; // already built — the registration came too late
@@ -92,17 +132,35 @@ function getPool(): pg.Pool {
 }
 
 /**
- * Run `fn` with a one-shot Client against the registered Hyperdrive
- * endpoint — connect, use, end. Canonical Workers pattern: no socket
- * survives the call.
+ * Run `fn` with a `pg.Client` against the registered Hyperdrive endpoint.
+ * Inside {@link withRequestDb}, healthy idle clients are reused for sequential
+ * queries within the same request (while concurrent queries still run in
+ * parallel on separate clients); outside a scope — or for transactions — a
+ * fresh client is connected and ended immediately.
  */
-async function withHyperdriveClient<T>(fn: (client: pg.Client) => Promise<T>): Promise<T> {
-  const client = new pg.Client({ connectionString: runtimeConnectionString! });
-  await client.connect();
+async function withHyperdriveClient<T>(
+  fn: (client: pg.Client) => Promise<T>,
+  reusable = true,
+): Promise<T> {
+  const scope = reusable ? requestDbStorage.getStore() : undefined;
+  const canReuse = scope !== undefined && !scope.closed;
+  const existing = canReuse ? scope.idle.pop() : undefined;
+  const client = existing ?? new pg.Client({ connectionString: runtimeConnectionString! });
+  if (!existing) {
+    await client.connect();
+  }
+  let healthy = true;
   try {
     return await fn(client);
+  } catch (err) {
+    healthy = false;
+    throw err;
   } finally {
-    client.end();
+    if (healthy && canReuse && !scope.closed) {
+      scope.idle.push(client);
+    } else {
+      void client.end().catch(() => {});
+    }
   }
 }
 
@@ -132,7 +190,7 @@ export async function withTransaction<T>(fn: (q: QueryFn) => Promise<T>): Promis
         }
         throw err;
       }
-    });
+    }, false);
   }
 
   const client: PoolClient = await getPool().connect();

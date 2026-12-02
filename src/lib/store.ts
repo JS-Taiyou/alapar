@@ -4,6 +4,7 @@ import {
   countRegistryMembers,
   getRegistryPlan,
   GroupFullError,
+  type RegistryPlanInfo,
   USER_PRO_SQL,
 } from "./entitlements";
 import type {
@@ -28,7 +29,11 @@ import {
   calculateFullPairwiseBalances as calcFullPairwisePure,
   calculatePairwiseBreakdown as calcPairwiseBreakdownPure,
 } from "./calculations";
-import { getUserActiveRegistry } from "./server-cache";
+import {
+  getCachedExercisePersonalTotal,
+  getUserActiveRegistry,
+  setCachedExercisePersonalTotal,
+} from "./server-cache";
 import {
   rowToExercise,
   rowToRegistry,
@@ -145,6 +150,7 @@ export async function createUserFromSupabase(
 export async function resolveUserState(supabaseAuthId: string): Promise<{
   user: User | null;
   activeRegistry: Registry | null;
+  activeRegistryPlan: RegistryPlanInfo | null;
   isOwner: boolean;
   ownerRegistryIds: Set<string>;
   registries: Registry[];
@@ -152,14 +158,44 @@ export async function resolveUserState(supabaseAuthId: string): Promise<{
   entities: Entity[];
   participants: Participant[];
 }> {
-  const userResult = await query(
-    `SELECT u.*, ${USER_PRO_SQL} FROM users u WHERE u.supabase_auth_id = $1`,
+  // Hop 1: load the user (with Pro status) AND every registry they belong to
+  // in a single round trip. A user with zero registries still returns one row
+  // (r_id IS NULL); an unknown supabaseAuthId returns zero rows.
+  const combined = await query(
+    `WITH me AS (
+       SELECT u.id, u.name, u.color, u.email, u.supabase_auth_id, u.created_at, ${USER_PRO_SQL}
+       FROM users u
+       WHERE u.supabase_auth_id = $1
+     )
+     SELECT
+       me.id AS u_id,
+       me.name AS u_name,
+       me.color AS u_color,
+       me.email AS u_email,
+       me.supabase_auth_id AS u_supabase_auth_id,
+       me.created_at AS u_created_at,
+       me.pro AS u_pro,
+       r.id AS r_id,
+       r.name AS r_name,
+       r.is_default AS r_is_default,
+       r.latest_accessed AS r_latest_accessed,
+       r.default_split_json AS r_default_split_json,
+       r.default_split_member_count AS r_default_split_member_count,
+       r.last_modified AS r_last_modified,
+       r.remainder_queue AS r_remainder_queue,
+       rm.role AS membership_role
+     FROM me
+     LEFT JOIN registry_members rm ON rm.user_id = me.id
+     LEFT JOIN registries r ON r.id = rm.registry_id
+     ORDER BY r.name`,
     [supabaseAuthId],
   );
-  if (userResult.rows.length === 0) {
+
+  if (combined.rows.length === 0) {
     return {
       user: null,
       activeRegistry: null,
+      activeRegistryPlan: null,
       isOwner: false,
       ownerRegistryIds: new Set<string>(),
       registries: [],
@@ -169,22 +205,35 @@ export async function resolveUserState(supabaseAuthId: string): Promise<{
     };
   }
 
-  const row = userResult.rows[0];
-  const user = rowToUser(row);
+  const first = combined.rows[0];
+  const user = rowToUser({
+    id: first.u_id,
+    name: first.u_name,
+    color: first.u_color,
+    email: first.u_email,
+    supabase_auth_id: first.u_supabase_auth_id,
+    created_at: first.u_created_at,
+    pro: first.u_pro,
+  });
 
-  const registriesResult = await query(
-    `SELECT r.*, rm.role as membership_role FROM registries r
-     JOIN registry_members rm ON r.id = rm.registry_id
-     WHERE rm.user_id = $1
-     ORDER BY r.name`,
-    [user.id],
+  const registryRows = combined.rows.filter((r) => r.r_id !== null);
+  const registriesList = registryRows.map((r) =>
+    rowToRegistry({
+      id: r.r_id,
+      name: r.r_name,
+      is_default: r.r_is_default,
+      latest_accessed: r.r_latest_accessed,
+      default_split_json: r.r_default_split_json,
+      default_split_member_count: r.r_default_split_member_count,
+      last_modified: r.r_last_modified,
+      remainder_queue: r.r_remainder_queue,
+    }),
   );
-
-  const registriesList = registriesResult.rows.map(rowToRegistry);
   const ownerRegistryIds = new Set<string>(
-    registriesResult.rows.filter((r) => r.membership_role === "owner").map((r) => r.id as string),
+    registryRows.filter((r) => r.membership_role === "owner").map((r) => r.r_id as string),
   );
   let activeRegistry: Registry | null = null;
+  let activeRegistryPlan: RegistryPlanInfo | null = null;
   let isOwner = false;
   let registryUsers: User[] = [];
   let entities: Entity[] = [];
@@ -196,18 +245,25 @@ export async function resolveUserState(supabaseAuthId: string): Promise<{
       ? (registriesList.find((r) => r.id === cachedActiveId) ?? registriesList[0])
       : registriesList[0];
     const activeIdx = registriesList.indexOf(activeRegistry);
-    const activeRow = registriesResult.rows[activeIdx];
+    const activeRow = registryRows[activeIdx];
     isOwner = activeRow.membership_role === "owner";
 
-    const usersResult = await query(
-      `SELECT u.*, ${USER_PRO_SQL} FROM users u
-       JOIN registry_members rm ON rm.user_id = u.id
-       WHERE rm.registry_id = $1`,
-      [activeRegistry.id],
-    );
-    registryUsers = usersResult.rows.map(rowToUser);
+    // Hop 2: members, third-party entities, and effective plan for the active
+    // registry are all independent — fan them out in parallel.
+    const [usersResult, ents, plan] = await Promise.all([
+      query(
+        `SELECT u.*, ${USER_PRO_SQL} FROM users u
+         JOIN registry_members rm ON rm.user_id = u.id
+         WHERE rm.registry_id = $1`,
+        [activeRegistry.id],
+      ),
+      getEntities(activeRegistry.id, user.id),
+      getRegistryPlan(activeRegistry.id),
+    ]);
 
-    entities = await getEntities(activeRegistry.id, user.id);
+    registryUsers = usersResult.rows.map(rowToUser);
+    entities = ents;
+    activeRegistryPlan = plan;
 
     participants = [
       ...registryUsers.map((u) => ({
@@ -223,6 +279,7 @@ export async function resolveUserState(supabaseAuthId: string): Promise<{
   return {
     user,
     activeRegistry,
+    activeRegistryPlan,
     isOwner,
     ownerRegistryIds,
     registries: registriesList,
@@ -262,6 +319,96 @@ export async function getTransactionsByExercise(exerciseId: string): Promise<Tra
     [exerciseId],
   );
   return result.rows.map(rowToTransaction);
+}
+
+type PersonalTotalTx = Pick<
+  Transaction,
+  "type" | "userPaid" | "originalAmount" | "installmentTotal" | "splitJson"
+>;
+
+/**
+ * Signed personal net balance of a user across a list of transactions in an
+ * exercise (shared by the history index, exercise detail page, and history API).
+ */
+export function computePersonalTotal(txs: PersonalTotalTx[], currentUserId: string): number {
+  return txs.reduce((sum, tx) => {
+    if (tx.type === "pago" || tx.type === "ajuste") {
+      if (tx.userPaid === currentUserId) {
+        return sum + tx.originalAmount;
+      }
+      const isInSplit = tx.splitJson.splits.some((s) => s.userId === currentUserId);
+      if (isInSplit) return sum - tx.originalAmount;
+      return sum;
+    }
+    const isPaidByMe = tx.userPaid === currentUserId;
+    const userSplit = tx.splitJson.splits.find((s) => s.userId === currentUserId);
+    const divisor = tx.type === "parcialidad" && tx.installmentTotal ? tx.installmentTotal : 1;
+    const perInstallmentTotal = tx.originalAmount / divisor;
+    const perInstallmentSplit = (userSplit?.amount ?? 0) / divisor;
+    const personalBalance = isPaidByMe
+      ? perInstallmentTotal - perInstallmentSplit
+      : -perInstallmentSplit;
+    return sum + personalBalance;
+  }, 0);
+}
+
+/**
+ * Compute per-exercise personal totals for a batch of closed exercises in ONE
+ * SQL query, caching results in memory because closed exercises are immutable.
+ */
+export async function getExercisePersonalTotals(
+  exerciseIds: string[],
+  userId: string,
+): Promise<Map<string, number>> {
+  const totals = new Map<string, number>();
+  if (exerciseIds.length === 0 || !userId) return totals;
+
+  const missing: string[] = [];
+  for (const id of exerciseIds) {
+    const cached = getCachedExercisePersonalTotal(id, userId);
+    if (cached !== undefined) {
+      totals.set(id, cached);
+    } else {
+      missing.push(id);
+    }
+  }
+
+  if (missing.length === 0) return totals;
+
+  const result = await query(
+    `SELECT exercise_id, type, user_paid, original_amount, installment_total, split_json
+     FROM transactions
+     WHERE exercise_id = ANY($1::uuid[])`,
+    [missing],
+  );
+
+  const byExercise = new Map<string, PersonalTotalTx[]>();
+  for (const id of missing) byExercise.set(id, []);
+  for (const row of result.rows) {
+    const exId = row.exercise_id as string;
+    const list = byExercise.get(exId);
+    if (!list) continue;
+    list.push({
+      type: row.type as Transaction["type"],
+      userPaid: row.user_paid as string,
+      originalAmount:
+        typeof row.original_amount === "number"
+          ? row.original_amount
+          : parseFloat(row.original_amount as string),
+      installmentTotal: (row.installment_total as number | null) ?? null,
+      splitJson:
+        typeof row.split_json === "string"
+          ? (JSON.parse(row.split_json) as TransactionSplit)
+          : (row.split_json as TransactionSplit),
+    });
+  }
+
+  for (const [id, txs] of byExercise) {
+    const total = computePersonalTotal(txs, userId);
+    totals.set(id, total);
+    setCachedExercisePersonalTotal(id, userId, total);
+  }
+  return totals;
 }
 
 /**

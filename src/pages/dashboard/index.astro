@@ -31,25 +31,33 @@ let spawnCandidates: SpawnCandidate[] = [];
 let balanceBreakdown: BalanceBreakdownEntry[] = [];
 let lastModified: string | null = null;
 
+let sidebarProps;
+
 if (registryId && userId) {
   lastModified = Astro.locals.activeRegistry?.lastModified?.toISOString() ??
     null;
 
-  const { transactions: txs } = await getCachedTransactions(
-    registryId,
-    () => getActiveTransactions(registryId),
-    lastModified,
-  );
+  // All four reads are independent once the middleware resolved activeRegistry
+  // — fan them out in one parallel hop instead of four sequential round trips.
+  const [cachedTxs, payments, candidates, fetchedSidebar] = await Promise.all([
+    getCachedTransactions(
+      registryId,
+      () => getActiveTransactions(registryId),
+      lastModified,
+    ),
+    getTransactionPaymentsForRegistry(registryId),
+    getCachedSpawnCandidates(
+      registryId,
+      () => getSpawnCandidates(registryId),
+      lastModified,
+    ),
+    getSidebarServerProps(Astro),
+  ]);
 
-  transactionPayments = await getTransactionPaymentsForRegistry(registryId);
-
+  const txs = cachedTxs.transactions;
+  transactionPayments = payments;
+  sidebarProps = fetchedSidebar;
   balance = await calculateBalance(userId, registryId, txs);
-
-  const candidates = await getCachedSpawnCandidates(
-    registryId,
-    () => getSpawnCandidates(registryId),
-    lastModified,
-  );
 
   const participantMap = new Map(
     Astro.locals.participants.map((p) => [p.id, p]),
@@ -75,9 +83,9 @@ if (registryId && userId) {
   );
 
   currentUserId = userId;
+} else {
+  sidebarProps = await getSidebarServerProps(Astro);
 }
-
-const sidebarProps = await getSidebarServerProps(Astro);
 ---
 
 <Dashboard title="A la par - Dashboard">

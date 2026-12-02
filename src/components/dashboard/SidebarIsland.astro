@@ -1,13 +1,17 @@
 ---
 import Sidebar from "@/components/dashboard/Sidebar";
-import { getSidebarServerProps } from "@/lib/sidebar-props";
+import { getSidebarServerProps, type SidebarServerProps } from "@/lib/sidebar-props";
 
 /**
  * Standalone sidebar mount for server-rendered dashboard pages (history).
- * Without a shell to broadcast to, switching registries records the choice
- * and lands on /dashboard.
+ * Pages that already fetch data in parallel can pass `sidebarProps` directly
+ * to avoid waiting until template rendering to run getSidebarServerProps.
  */
-const sidebarProps = await getSidebarServerProps(Astro);
+interface Props {
+  sidebarProps?: SidebarServerProps;
+}
+
+const sidebarProps = Astro.props.sidebarProps ?? (await getSidebarServerProps(Astro));
 ---
 
 <Sidebar {...sidebarProps} client:load />

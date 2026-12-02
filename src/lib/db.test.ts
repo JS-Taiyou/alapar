@@ -61,6 +61,7 @@ vi.mock("pg", () => {
 interface RealDb {
   query(text: string, params?: unknown[]): Promise<unknown>;
   withTransaction(fn: (q: (t: string) => Promise<unknown>) => Promise<void>): Promise<unknown>;
+  withRequestDb<T>(fn: () => Promise<T>): Promise<T>;
   setRuntimeConnectionString(cs: string): void;
 }
 
@@ -172,5 +173,32 @@ describe("db connection selection (migration behavior)", () => {
       "query", // COMMIT
       "end",
     ]);
+  });
+
+  it("reuses one Hyperdrive client for sequential queries inside withRequestDb and closes it on exit", async () => {
+    const db = await importRealDb();
+    db.setRuntimeConnectionString(
+      "postgresql://hyperdrive-user:pass@hyperdrive-host.internal:5432/postgres",
+    );
+    await db.withRequestDb(async () => {
+      await db.query("select 1");
+      await db.query("select 2");
+    });
+    expect(clientConfigs).toHaveLength(1);
+    expect(clientEvents).toEqual(["connect", "query", "query", "end"]);
+  });
+
+  it("opens parallel Hyperdrive clients for Promise.all inside withRequestDb and closes all on exit", async () => {
+    const db = await importRealDb();
+    db.setRuntimeConnectionString(
+      "postgresql://hyperdrive-user:pass@hyperdrive-host.internal:5432/postgres",
+    );
+    await db.withRequestDb(async () => {
+      await Promise.all([db.query("select 1"), db.query("select 2")]);
+    });
+    expect(clientConfigs).toHaveLength(2);
+    expect(clientEvents.filter((e) => e === "connect")).toHaveLength(2);
+    expect(clientEvents.filter((e) => e === "query")).toHaveLength(2);
+    expect(clientEvents.filter((e) => e === "end")).toHaveLength(2);
   });
 });

@@ -3,9 +3,11 @@ import Dashboard from "@/layouts/Dashboard.astro";
 import SidebarIsland from "@/components/dashboard/SidebarIsland.astro";
 import TransactionCard from "@/components/history/TransactionCard.astro";
 import {
+  computePersonalTotal,
   getExerciseById,
   getTransactionsByExercise,
 } from "@/lib/store";
+import { getSidebarServerProps } from "@/lib/sidebar-props";
 import type { Participant, Transaction } from "@/lib/types";
 import { formatMoney } from "@/lib/format";
 import { formatCalendarDate, t as translate } from "@/lib/i18n";
@@ -15,7 +17,14 @@ interface EnrichedTransaction extends Transaction {
 }
 
 const id = Astro.params.id!;
-const exercise = await getExerciseById(id);
+// Fan out exercise lookup, its transactions, and sidebar counts in one hop;
+// the IDOR guard below discards everything before rendering if the caller
+// doesn't own the exercise's registry.
+const [exercise, rawTxs, sidebarProps] = await Promise.all([
+  getExerciseById(id),
+  getTransactionsByExercise(id),
+  getSidebarServerProps(Astro),
+]);
 
 // IDOR guard: the exercise must belong to one of the caller's own
 // registries — otherwise indistinguishable from "does not exist".
@@ -28,11 +37,10 @@ if (
 
 let transactions: EnrichedTransaction[] = [];
 if (exercise) {
-  const txs = await getTransactionsByExercise(id);
   const participantMap = new Map(
     Astro.locals.participants.map((p) => [p.id, p]),
   );
-  transactions = txs.map((tx) => ({
+  transactions = rawTxs.map((tx) => ({
     ...tx,
     paidByUser: participantMap.get(tx.userPaid) ?? null,
   }));
@@ -44,31 +52,7 @@ const locale = Astro.locals.locale;
 const t = (key: string, params?: Record<string, string | number>) =>
   translate(locale, key, params);
 
-const personalTotal = transactions.reduce((sum, tx) => {
-  if (tx.type === "pago" || tx.type === "ajuste") {
-    if (tx.userPaid === currentRegistryUserId) {
-      return sum + tx.originalAmount;
-    }
-    const isInSplit = tx.splitJson.splits.some((s) =>
-      s.userId === currentRegistryUserId
-    );
-    if (isInSplit) return sum - tx.originalAmount;
-    return sum;
-  }
-  const isPaidByMe = tx.userPaid === currentRegistryUserId;
-  const userSplit = tx.splitJson.splits.find((s) =>
-    s.userId === currentRegistryUserId
-  );
-  const divisor = tx.type === "parcialidad" && tx.installmentTotal
-    ? tx.installmentTotal
-    : 1;
-  const perInstallmentTotal = tx.originalAmount / divisor;
-  const perInstallmentSplit = (userSplit?.amount ?? 0) / divisor;
-  const personalBalance = isPaidByMe
-    ? perInstallmentTotal - perInstallmentSplit
-    : -perInstallmentSplit;
-  return sum + personalBalance;
-}, 0);
+const personalTotal = computePersonalTotal(transactions, currentRegistryUserId);
 
 // A cut's end date is a calendar date: format it without shifting time zones.
 const monthYear = exercise
@@ -82,7 +66,7 @@ const title = exercise
 
 <Dashboard title={title}>
   <div class="flex h-screen overflow-hidden">
-    <SidebarIsland />
+    <SidebarIsland sidebarProps={sidebarProps} />
     {!exercise
       ? (
       <div class="flex-1 flex items-center justify-center">

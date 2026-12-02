@@ -82,3 +82,7 @@ export function query(
 export async function withTransaction<T>(fn: (q: typeof query) => Promise<T>): Promise<T> {
   return await fn(query);
 }
+
+export async function withRequestDb<T>(fn: () => Promise<T>): Promise<T> {
+  return await fn();
+}

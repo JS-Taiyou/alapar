@@ -2,12 +2,12 @@ import { defineMiddleware, sequence } from "astro:middleware";
 import { createUserFromSupabase, resolveUserState } from "@/lib/store";
 import { getUserFromRequest, setAuthCookies } from "@/lib/supabase";
 import { getCookie } from "@/lib/auth-cookies";
-import { query, setRuntimeConnectionString } from "@/lib/db";
+import { query, setRuntimeConnectionString, withRequestDb } from "@/lib/db";
 import { setVersionNamespace } from "@/lib/registry-version";
 import { DEV_AUTH_COOKIE, devAuthActive, devAuthResult } from "@/lib/dev-auth";
 import { needsFullState, routeGuard } from "@/lib/routing";
 import { resolveLocale } from "@/lib/i18n";
-import { getRegistryPlan, USER_PRO_SQL } from "@/lib/entitlements";
+import { USER_PRO_SQL } from "@/lib/entitlements";
 import { csrfForbidden } from "@/lib/csrf";
 import { isDev } from "@/lib/env";
 
@@ -248,12 +248,7 @@ const authState = defineMiddleware(async (context, next) => {
   context.locals.participants = state.participants;
   context.locals.isOwner = state.isOwner;
   context.locals.ownerRegistryIds = state.ownerRegistryIds;
-
-  // Plan of the active registry (1 extra query on full-state paths only) —
-  // lets pages/islands render upgrade CTAs without re-querying.
-  context.locals.activeRegistryPlan = state.activeRegistry
-    ? await getRegistryPlan(state.activeRegistry.id)
-    : null;
+  context.locals.activeRegistryPlan = state.activeRegistryPlan;
 
   const response = await next();
   if (authResult.refreshedTokens && response) {
@@ -305,8 +300,11 @@ const guard = defineMiddleware(async (context, next) => {
   return await next();
 });
 
+const requestDb = defineMiddleware((_context, next) => withRequestDb(() => next()));
+
 export const onRequest = sequence(
   registerRuntimeBindings,
+  requestDb,
   csrf,
   securityHeaders,
   rateLimit,

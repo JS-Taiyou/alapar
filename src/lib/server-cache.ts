@@ -22,8 +22,10 @@ interface TransactionCountEntry {
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const MAX_ENTRIES = 200;
+const MAX_EXERCISE_TOTAL_ENTRIES = 500;
 const cache = new Map<string, RegistryCache>();
 const transactionCountsCache = new Map<string, TransactionCountEntry>();
+const exercisePersonalTotalsCache = new Map<string, number>();
 const userActiveRegistries = new Map<string, string>();
 
 function evictIfNeeded(): void {
@@ -63,6 +65,7 @@ export function invalidateRegistry(registryId: string): void {
 export function clearAll(): void {
   cache.clear();
   transactionCountsCache.clear();
+  exercisePersonalTotalsCache.clear();
 }
 
 export async function getStamp(registryId: string): Promise<string | null> {
@@ -194,6 +197,29 @@ export function setCachedTransactionCounts(
       cachedAt: now,
     });
   }
+}
+
+export function getCachedExercisePersonalTotal(
+  exerciseId: string,
+  userId: string,
+): number | undefined {
+  return exercisePersonalTotalsCache.get(`${exerciseId}:${userId}`);
+}
+
+export function setCachedExercisePersonalTotal(
+  exerciseId: string,
+  userId: string,
+  total: number,
+): void {
+  const key = `${exerciseId}:${userId}`;
+  if (
+    exercisePersonalTotalsCache.size >= MAX_EXERCISE_TOTAL_ENTRIES &&
+    !exercisePersonalTotalsCache.has(key)
+  ) {
+    const oldest = exercisePersonalTotalsCache.keys().next().value;
+    if (oldest !== undefined) exercisePersonalTotalsCache.delete(oldest);
+  }
+  exercisePersonalTotalsCache.set(key, total);
 }
 
 export function getUserActiveRegistry(userId: string): string | null {
