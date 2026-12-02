@@ -50,3 +50,39 @@ export function DashboardSkeleton() {
     </>
   );
 }
+
+/** Exercise-card placeholder while the first uncached history list loads. */
+export function HistoryListSkeleton() {
+  return (
+    <div className="space-y-3 mt-6">
+      <Skeleton className="h-3.5 w-14 mx-2" />
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="w-full flex items-center justify-between p-4 bg-surface border border-white/10 rounded-custom"
+        >
+          <div className="flex items-center gap-4">
+            <Skeleton className="h-10 w-10 rounded-custom shrink-0" />
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-44" />
+              <Skeleton className="h-3 w-56" />
+            </div>
+          </div>
+          <Skeleton className="h-5 w-5 rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Cut-detail placeholder while an uncached closed exercise loads. */
+export function ExerciseDetailSkeleton() {
+  return (
+    <div className="space-y-4">
+      <TransactionCardSkeleton />
+      <TransactionCardSkeleton />
+      <TransactionCardSkeleton />
+      <TransactionCardSkeleton />
+    </div>
+  );
+}

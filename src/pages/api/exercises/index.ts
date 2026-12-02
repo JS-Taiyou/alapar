@@ -1,16 +1,64 @@
 import { bumpRegistryVersion } from "@/lib/registry-version";
 import type { APIRoute } from "astro";
 import { query } from "@/lib/db";
+import { getRegistryPlan } from "@/lib/entitlements";
 import { invalidateRegistry } from "@/lib/server-cache";
+import { getExercisePersonalTotals, getExercises } from "@/lib/store";
 
 export const GET: APIRoute = async (ctx) => {
-  const registryId = ctx.locals.activeRegistry?.id;
-  if (!registryId) {
-    return Response.json({ exercises: [] });
+  const userId = ctx.locals.user?.id;
+  const requestedId = ctx.url.searchParams.get("registryId");
+  const targetRegistry =
+    requestedId && ctx.locals.registries.some((r) => r.id === requestedId)
+      ? ctx.locals.registries.find((r) => r.id === requestedId)!
+      : ctx.locals.activeRegistry;
+
+  const registryId = targetRegistry?.id;
+  if (!registryId || !userId) {
+    return Response.json(
+      {
+        registryId: null,
+        lastModified: null,
+        isPro: false,
+        exercises: [],
+        personalTotals: {},
+        lockedCount: null,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   }
-  const { getExercises } = await import("@/lib/store");
-  const exercises = await getExercises(registryId);
-  return Response.json({ exercises });
+
+  const isActive = registryId === ctx.locals.activeRegistry?.id;
+  const [exercises, planInfo] = await Promise.all([
+    getExercises(registryId),
+    isActive ? Promise.resolve(ctx.locals.activeRegistryPlan) : getRegistryPlan(registryId),
+  ]);
+
+  let lockedCount: number | null = null;
+  if (planInfo && !planInfo.isPro && exercises.length > planInfo.limits.maxClosedExercisesVisible) {
+    lockedCount = exercises.length - planInfo.limits.maxClosedExercisesVisible;
+  }
+  const visible =
+    lockedCount === null
+      ? exercises
+      : exercises.slice(0, planInfo!.limits.maxClosedExercisesVisible);
+
+  const totalsMap = await getExercisePersonalTotals(
+    visible.map((ex) => ex.id),
+    userId,
+  );
+
+  return Response.json(
+    {
+      registryId,
+      lastModified: targetRegistry.lastModified?.toISOString() ?? null,
+      isPro: planInfo?.isPro ?? false,
+      exercises: visible,
+      personalTotals: Object.fromEntries(totalsMap),
+      lockedCount,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 };
 
 /**

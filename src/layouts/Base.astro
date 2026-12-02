@@ -4,15 +4,17 @@ import { ClientRouter } from "astro:transitions";
 
 interface Props {
   title?: string;
+  /** Disable Astro's ClientRouter on shells that manage History API directly. */
+  transitions?: boolean;
 }
 
-const { title = "A la par" } = Astro.props;
+const { title = "A la par", transitions = true } = Astro.props;
 ---
 
 <!doctype html>
 <html data-theme="dark">
   <head>
-    <ClientRouter />
+    {transitions && <ClientRouter />}
     <meta charset="utf-8" />
     <meta
       name="viewport"

@@ -1,22 +1,24 @@
 ---
 import Dashboard from "@/layouts/Dashboard.astro";
-import SidebarIsland from "@/components/dashboard/SidebarIsland.astro";
-import TransactionCard from "@/components/history/TransactionCard.astro";
+import DashboardShell from "@/components/dashboard/DashboardShell";
+import type { ExerciseDetailData } from "@/components/history/ExerciseDetailView";
 import {
   computePersonalTotal,
+  getEntities,
   getExerciseById,
   getTransactionsByExercise,
+  getUsers,
 } from "@/lib/store";
 import { getSidebarServerProps } from "@/lib/sidebar-props";
-import type { Participant, Transaction } from "@/lib/types";
-import { formatMoney } from "@/lib/format";
-import { formatCalendarDate, t as translate } from "@/lib/i18n";
-
-interface EnrichedTransaction extends Transaction {
-  paidByUser: Participant | null;
-}
+import { formatDate, t as translate } from "@/lib/i18n";
+import type { Participant } from "@/lib/types";
 
 const id = Astro.params.id!;
+const currentUserId = Astro.locals.user?.id ?? "";
+const locale = Astro.locals.locale;
+const t = (key: string, params?: Record<string, string | number>) =>
+  translate(locale, key, params);
+
 // Fan out exercise lookup, its transactions, and sidebar counts in one hop;
 // the IDOR guard below discards everything before rendering if the caller
 // doesn't own the exercise's registry.
@@ -35,109 +37,72 @@ if (
   return new Response("Not found", { status: 404 });
 }
 
-let transactions: EnrichedTransaction[] = [];
+let initialExerciseDetail: ExerciseDetailData | null = null;
 if (exercise) {
-  const participantMap = new Map(
-    Astro.locals.participants.map((p) => [p.id, p]),
-  );
-  transactions = rawTxs.map((tx) => ({
-    ...tx,
-    paidByUser: participantMap.get(tx.userPaid) ?? null,
-  }));
+  let participants: Participant[];
+  if (exercise.registry_id === Astro.locals.activeRegistry?.id) {
+    participants = Astro.locals.participants;
+  } else {
+    const [users, entities] = await Promise.all([
+      getUsers(exercise.registry_id),
+      getEntities(exercise.registry_id, currentUserId),
+    ]);
+    participants = [
+      ...users.map((u) => ({ id: u.id, name: u.name, color: u.color, pro: u.pro })),
+      ...entities.map((e) => ({ id: e.id, name: e.name, color: e.color })),
+    ];
+  }
+
+  initialExerciseDetail = {
+    exercise: {
+      id: exercise.id,
+      registry_id: exercise.registry_id,
+      startDate: exercise.startDate.toISOString(),
+      endDate: exercise.endDate.toISOString(),
+      transactionCount: exercise.transactionCount,
+      totalAmount: exercise.totalAmount,
+    },
+    transactions: rawTxs.map((tx) => ({
+      ...tx,
+      createdAt: tx.createdAt.toISOString(),
+    })),
+    participants,
+    personalTotal: computePersonalTotal(rawTxs, currentUserId),
+  };
 }
 
-const currentUser = Astro.locals.user;
-const currentRegistryUserId = currentUser ? currentUser.id : "";
-const locale = Astro.locals.locale;
-const t = (key: string, params?: Record<string, string | number>) =>
-  translate(locale, key, params);
-
-const personalTotal = computePersonalTotal(transactions, currentRegistryUserId);
-
-// A cut's end date is a calendar date: format it without shifting time zones.
 const monthYear = exercise
-  ? formatCalendarDate(exercise.endDate, locale, { month: "long", year: "numeric" })
+  ? formatDate(exercise.endDate, locale, { month: "long", year: "numeric", day: undefined })
   : "";
 
 const title = exercise
   ? t("history.cut_page_title", { monthYear })
   : t("history.not_found_page_title");
+
+const activeRegistryId = exercise?.registry_id ?? Astro.locals.activeRegistry?.id ?? "";
+const lastModified =
+  Astro.locals.registries.find((r) => r.id === activeRegistryId)?.lastModified?.toISOString() ??
+  null;
 ---
 
 <Dashboard title={title}>
-  <div class="flex h-screen overflow-hidden">
-    <SidebarIsland sidebarProps={sidebarProps} />
-    {!exercise
-      ? (
-      <div class="flex-1 flex items-center justify-center">
-        <div class="text-center">
-          <h1 class="text-2xl font-bold text-white mb-2">
-            {t("history.not_found")}
-          </h1>
-          <a href="/dashboard/history" class="text-primary-text hover:underline">
-            {t("history.back")}
-          </a>
-        </div>
-      </div>
-    )
-      : (
-      <main class="flex-1 overflow-y-auto custom-scrollbar">
-        <div class="max-w-2xl mx-auto px-4 py-8">
-          <header class="mb-8 flex items-center gap-4">
-            <a
-              class="p-2 hover:bg-slate-800 rounded-custom text-slate-400 hover:text-white transition-colors"
-              href="/dashboard/history"
-            >
-              <svg
-                class="h-6 w-6"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                ></path>
-              </svg>
-            </a>
-            <div>
-              <h1 class="text-2xl font-bold tracking-tight">
-                {t("history.cut_label")} {monthYear}
-              </h1>
-              <p class="text-slate-400 text-sm">
-                {exercise.transactionCount === 1
-                  ? t("history.movements_one")
-                  : t("history.movements_other", { n: exercise.transactionCount })}{" "}
-                &bull; {t("history.total_label")}{" "}
-                {personalTotal >= 0 ? "+" : "-"}${formatMoney(
-                  Math.abs(personalTotal),
-                )}
-              </p>
-            </div>
-          </header>
-
-          <div class="space-y-4">
-            {transactions.map((tx) => {
-              const relatedDesc = tx.relatedTransactionId
-                ? transactions.find((t) => t.id === tx.relatedTransactionId)
-                  ?.description
-                : undefined;
-              return (
-                <TransactionCard
-                  transaction={tx}
-                  paidByUser={tx.paidByUser ?? null}
-                  currentUserId={currentRegistryUserId}
-                  allUsers={Astro.locals.participants}
-                  relatedDescription={relatedDesc}
-                  locale={locale}
-                />
-              );
-            })}
-          </div>
-        </div>
-      </main>
-    )}
-  </div>
+  <DashboardShell
+    {...sidebarProps}
+    transactions={[]}
+    transactionPayments={[]}
+    balance={0}
+    currentUserId={currentUserId}
+    spawnCandidates={[]}
+    balanceBreakdown={[]}
+    participants={Astro.locals.participants}
+    registryId={activeRegistryId}
+    lastModified={lastModified}
+    remainderQueue={Astro.locals.activeRegistry?.remainderQueue ?? []}
+    hasTransactions={false}
+    initialView={{ kind: "exercise", exerciseId: id }}
+    activeHydrated={false}
+    initialExerciseDetail={initialExerciseDetail}
+    initialExerciseNotFound={!exercise}
+    client:load
+  />
 </Dashboard>

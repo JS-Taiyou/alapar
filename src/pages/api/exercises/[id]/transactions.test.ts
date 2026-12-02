@@ -80,8 +80,16 @@ describe("exercise transactions GET", () => {
     });
     const res = await handler.GET!(ctx as never);
     assertEquals(res.status, 200);
-    const body = (await res.json()) as { transactions: { id: string }[] };
+    const body = (await res.json()) as {
+      exercise: { id: string };
+      transactions: { id: string }[];
+      participants: unknown[];
+      personalTotal: number;
+    };
+    assertEquals(body.exercise.id, "ex-1");
     assertEquals(body.transactions.length, 1);
     assertEquals(body.transactions[0].id, "tx-1");
+    assertEquals(Array.isArray(body.participants), true);
+    assertEquals(body.personalTotal, 10);
   });
 });

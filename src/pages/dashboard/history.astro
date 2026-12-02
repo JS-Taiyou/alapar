@@ -1,171 +1,81 @@
 ---
 import Dashboard from "@/layouts/Dashboard.astro";
-import SidebarIsland from "@/components/dashboard/SidebarIsland.astro";
-import ExerciseCard from "@/components/history/ExerciseCard.astro";
-import PaywallCard from "@/components/history/PaywallCard.astro";
-import SearchBar from "@/components/dashboard/SearchBar";
+import DashboardShell from "@/components/dashboard/DashboardShell";
+import type { HistoryListData } from "@/components/history/HistoryView";
 import { getExercisePersonalTotals, getExercises } from "@/lib/store";
 import { getSidebarServerProps } from "@/lib/sidebar-props";
-import { formatCalendarDate, t as translate } from "@/lib/i18n";
+import { t as translate } from "@/lib/i18n";
 import type { Exercise } from "@/lib/types";
 
 const registryId = Astro.locals.activeRegistry?.id;
+const userId = Astro.locals.user?.id ?? "";
 const locale = Astro.locals.locale;
 const t = (key: string, params?: Record<string, string | number>) =>
   translate(locale, key, params);
-
-let exercises: Exercise[] = [];
-let grouped: Record<number, Exercise[]> = {};
-let years: number[] = [];
-let personalTotals = new Map<string, number>();
-/** Null when the registry has full history (pro/grandfathered). */
-let lockedCount: number | null = null;
 
 const [fetchedExercises, sidebarProps] = await Promise.all([
   registryId ? getExercises(registryId) : Promise.resolve([] as Exercise[]),
   getSidebarServerProps(Astro),
 ]);
 
+let initialHistory: HistoryListData | null = null;
+const lastModified = Astro.locals.activeRegistry?.lastModified?.toISOString() ?? null;
+
 if (registryId) {
-  exercises = fetchedExercises;
-  const currentUserId = Astro.locals.user ? Astro.locals.user.id : "";
-
-  // Free plan: only the NEWEST closed exercise is visible; older ones
-  // render as locked placeholder rows (the paywall IS the discovery —
-  // hiding history silently would just look like data loss).
-  //
-  // Middleware already computed activeRegistryPlan — reuse it instead of
-  // issuing a second getRegistryPlan query.
   const planInfo = Astro.locals.activeRegistryPlan;
+  let lockedCount: number | null = null;
   if (
-    planInfo && !planInfo.isPro &&
-    exercises.length > planInfo.limits.maxClosedExercisesVisible
+    planInfo &&
+    !planInfo.isPro &&
+    fetchedExercises.length > planInfo.limits.maxClosedExercisesVisible
   ) {
-    lockedCount = exercises.length - planInfo.limits.maxClosedExercisesVisible;
+    lockedCount = fetchedExercises.length - planInfo.limits.maxClosedExercisesVisible;
   }
-  const visible = lockedCount === null
-    ? exercises
-    : exercises.slice(0, planInfo!.limits.maxClosedExercisesVisible);
+  const visible =
+    lockedCount === null
+      ? fetchedExercises
+      : fetchedExercises.slice(0, planInfo!.limits.maxClosedExercisesVisible);
 
-  // One batched SQL query (plus immutable in-memory cache) instead of N+1.
-  personalTotals = await getExercisePersonalTotals(
+  const personalTotals = await getExercisePersonalTotals(
     visible.map((ex) => ex.id),
-    currentUserId,
+    userId,
   );
 
-  // Group only the visible (newest) exercises; locked ones render as a
-  // single locked-rows block, not as hidden history.
-  for (const ex of visible) {
-    const year = ex.endDate.getFullYear();
-    if (!grouped[year]) grouped[year] = [];
-    grouped[year].push(ex);
-  }
-  years = Object.keys(grouped).map(Number).sort((a, b) => b - a);
+  initialHistory = {
+    registryId,
+    lastModified,
+    isPro: planInfo?.isPro ?? false,
+    exercises: visible.map((ex) => ({
+      id: ex.id,
+      registry_id: ex.registry_id,
+      startDate: ex.startDate.toISOString(),
+      endDate: ex.endDate.toISOString(),
+      transactionCount: ex.transactionCount,
+      totalAmount: ex.totalAmount,
+    })),
+    personalTotals: Object.fromEntries(personalTotals),
+    lockedCount,
+  };
 }
 ---
 
 <Dashboard title={t("history.page_title")}>
-  <div class="flex h-screen overflow-hidden">
-    <SidebarIsland sidebarProps={sidebarProps} />
-    <main class="flex-1 overflow-y-auto custom-scrollbar">
-    <div class="max-w-2xl mx-auto px-4 py-8">
-      <header class="mb-8 flex items-center justify-between">
-        <div class="flex items-center gap-4">
-          <a
-            class="p-2 hover:bg-white/5 rounded-custom text-zinc-400 hover:text-white transition-colors"
-            href="/dashboard"
-          >
-            <svg
-              class="h-6 w-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-              ></path>
-            </svg>
-          </a>
-          <div>
-            <h1 class="text-2xl font-bold tracking-tight">
-              {t("history.title")}
-            </h1>
-            <p class="text-zinc-400 text-sm">
-              {t("history.subtitle")}
-            </p>
-          </div>
-        </div>
-
-      </header>
-
-      <SearchBar
-        placeholder={t("history.search_placeholder")}
-        filterSelector="[data-exercise-card]"
-        client:load
-      />
-
-      <section class="space-y-4 mt-6">
-        {lockedCount !== null && lockedCount > 0 && (
-          <PaywallCard
-            locale={locale}
-            registryId={registryId}
-            lockedCount={lockedCount}
-          />
-        )}
-        {years.map((year) => (
-          <div class="space-y-2">
-            <h2 class="text-xs font-semibold text-zinc-400 uppercase tracking-widest px-2 py-1">
-              {year}
-            </h2>
-            {grouped[year].map((ex) => (
-              <ExerciseCard
-                exercise={ex}
-                monthName={formatCalendarDate(ex.endDate, locale, { month: "short" })
-                  .toUpperCase()
-                  .substring(0, 3)}
-                personalTotal={personalTotals.get(ex.id)}
-                locale={locale}
-              />
-            ))}
-          </div>
-        ))}
-      </section>
-
-      {exercises.length === 0 && (
-        <div class="flex flex-col items-center justify-center py-20 text-center">
-          <div class="bg-white/5 p-4 rounded-full mb-4">
-            <svg
-              class="h-12 w-12 text-zinc-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-              ></path>
-            </svg>
-          </div>
-          <h3 class="text-lg font-medium text-zinc-300">
-            {t("history.empty_title")}
-          </h3>
-          <p class="text-zinc-400 mt-2 max-w-xs mx-auto">
-            {t("history.empty_desc")}
-          </p>
-        </div>
-      )}
-
-      <footer class="mt-12 text-center border-t border-white/10 pt-6">
-        <p class="text-zinc-400 text-xs italic">
-          {t("history.footer_note")}
-        </p>
-      </footer>
-    </div>
-    </main>
-  </div>
+  <DashboardShell
+    {...sidebarProps}
+    transactions={[]}
+    transactionPayments={[]}
+    balance={0}
+    currentUserId={userId}
+    spawnCandidates={[]}
+    balanceBreakdown={[]}
+    participants={Astro.locals.participants}
+    registryId={registryId ?? ""}
+    lastModified={lastModified}
+    remainderQueue={Astro.locals.activeRegistry?.remainderQueue ?? []}
+    hasTransactions={false}
+    initialView={{ kind: "history" }}
+    activeHydrated={false}
+    initialHistory={initialHistory}
+    client:load
+  />
 </Dashboard>

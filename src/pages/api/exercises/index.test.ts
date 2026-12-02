@@ -221,3 +221,106 @@ describe("exercises POST — perform_corte delegation", () => {
     assertEquals(capturedParams[1], "u9");
   });
 });
+
+describe("exercises GET — history summary, totals, and plan gating", () => {
+  it("returns empty history shape when there is no active registry", async () => {
+    const ctx = makeCtx({
+      req: new Request(URL),
+      locals: { user: { id: "u1" } as never, activeRegistry: null, registries: [] },
+    });
+    const res = await handler.GET!(ctx as never);
+    assertEquals(res.status, 200);
+    assertEquals(await res.json(), {
+      registryId: null,
+      lastModified: null,
+      isPro: false,
+      exercises: [],
+      personalTotals: {},
+      lockedCount: null,
+    });
+  });
+
+  it("gates older cuts on free plan and computes personalTotals in one batched query", async () => {
+    __setQueryResult((text) => {
+      if (text.includes("FROM exercises")) {
+        return {
+          rows: [
+            {
+              id: "ex-new",
+              registry_id: "r1",
+              start_date: "2026-11-01T00:00:00Z",
+              end_date: "2026-11-30T00:00:00Z",
+              transaction_count: 1,
+              total_amount: "100.00",
+            },
+            {
+              id: "ex-old",
+              registry_id: "r1",
+              start_date: "2026-10-01T00:00:00Z",
+              end_date: "2026-10-31T00:00:00Z",
+              transaction_count: 2,
+              total_amount: "200.00",
+            },
+          ],
+        };
+      }
+      if (text.includes("FROM transactions")) {
+        return {
+          rows: [
+            {
+              exercise_id: "ex-new",
+              type: "unico",
+              user_paid: "u1",
+              original_amount: "100.00",
+              installment_total: null,
+              split_json: {
+                splits: [
+                  { userId: "u1", percentage: 50, amount: 50 },
+                  { userId: "u2", percentage: 50, amount: 50 },
+                ],
+              },
+            },
+          ],
+        };
+      }
+      return { rows: [] };
+    });
+
+    const stamp = new Date("2026-12-01T12:00:00.000Z");
+    const ctx = makeCtx({
+      req: new Request(`${URL}?registryId=r1`),
+      locals: {
+        user: { id: "u1" } as never,
+        activeRegistry: { id: "r1", lastModified: stamp } as never,
+        registries: [{ id: "r1", lastModified: stamp } as never],
+        activeRegistryPlan: {
+          plan: "free",
+          isPro: false,
+          limits: {
+            maxOwnedRegistries: 2,
+            maxMembers: 2,
+            maxActiveTemplates: 3,
+            maxClosedExercisesVisible: 1,
+          },
+        },
+      },
+    });
+    const res = await handler.GET!(ctx as never);
+    assertEquals(res.status, 200);
+    const body = (await res.json()) as {
+      registryId: string;
+      lastModified: string | null;
+      isPro: boolean;
+      exercises: { id: string }[];
+      personalTotals: Record<string, number>;
+      lockedCount: number | null;
+    };
+    assertEquals(body.registryId, "r1");
+    assertEquals(body.lastModified, stamp.toISOString());
+    assertEquals(body.isPro, false);
+    assertEquals(body.lockedCount, 1);
+    assertEquals(body.exercises.length, 1);
+    assertEquals(body.exercises[0].id, "ex-new");
+    assertEquals(body.personalTotals["ex-new"], 50);
+  });
+});

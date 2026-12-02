@@ -33,10 +33,9 @@ export default function CortarButton(props: CortarButtonProps) {
         alert(t("cortar.error"));
         return;
       }
-      // The settle archives transactions server-side — the IndexedDB
-      // snapshot is now stale and would show pre-settle data on reload.
-      // Drop it so the shell goes straight to the server.
-      await cache.invalidateRegistry(props.registryId).catch(() => {});
+      // The settle archives transactions server-side — drop the active
+      // snapshot and history list while preserving immutable past cut details.
+      await cache.invalidateActiveAndHistoryList(props.registryId).catch(() => {});
       globalThis.location.reload();
     } catch {
       setLoading(false);

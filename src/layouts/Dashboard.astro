@@ -2,10 +2,11 @@
 import Base from "@/layouts/Base.astro";
 
 /**
- * Shared dashboard chrome: Base layout + content column. The sidebar used to
- * be mounted here as its own island; /dashboard now hydrates a single
- * DashboardShell (sidebar + content, one React tree), while server-rendered
- * pages (history) mount the standalone SidebarIsland themselves.
+ * Shared dashboard chrome: Base layout + content column. `/dashboard`,
+ * `/dashboard/history`, and `/dashboard/history/[id]` all hydrate the single
+ * `DashboardShell` React tree and manage URL transitions via History API, so
+ * Astro's ClientRouter is disabled here to avoid competing `popstate` handlers
+ * and unnecessary crossfade/script overhead.
  */
 interface Props {
   title?: string;
@@ -14,6 +15,6 @@ interface Props {
 const { title = "A la par - Dashboard" } = Astro.props;
 ---
 
-<Base title={title}>
+<Base title={title} transitions={false}>
   <slot />
 </Base>

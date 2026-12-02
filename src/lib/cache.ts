@@ -1,3 +1,5 @@
+import type { Participant } from "./types";
+
 const DB_NAME = "alapar-cache";
 const DB_VERSION = 1;
 
@@ -102,13 +104,59 @@ async function getAllByIndex(
   });
 }
 
-export interface CachedTransactionEntry {
+export interface SerializedExercise {
+  id: string;
+  registry_id: string;
+  startDate: string;
+  endDate: string;
+  transactionCount: number;
+  totalAmount: number;
+}
+
+export interface SerializedTransaction {
+  id: string;
+  registry_id: string;
+  description: string;
+  amount: number;
+  originalAmount: number;
+  type: "unico" | "parcialidad" | "recurrente" | "pago" | "ajuste";
+  exerciseId: string | null;
+  installmentCurrent: number | null;
+  installmentTotal: number | null;
+  recurringDisabled?: boolean;
+  recurringGroupId: string;
+  notes: string;
+  splitJson: {
+    splits: { userId: string; percentage: number; amount: number }[];
+    mode?: "auto" | "percentage" | "fixed";
+  };
+  relatedTransactionId: string | null;
+  creatorId: string | null;
+  userPaid: string;
+  createdAt: string;
+}
+
+export interface CachedHistoryList {
+  registryId: string;
+  /** Book stamp when this list was fetched; matches state.lastModified → 0 calls. */
+  lastModified: string | null;
+  /** Plan flag when fetched; a Free→Pro upgrade unlocks older cuts without bumping lastModified. */
+  isPro: boolean;
+  exercises: SerializedExercise[];
+  personalTotals: Record<string, number>;
+  lockedCount: number | null;
+  cachedAt: number;
+}
+
+export interface CachedExerciseDetail {
   key: string;
   registryId: string;
-  exerciseId: string | null;
-  data: unknown[];
+  exerciseId: string;
+  exercise: SerializedExercise;
+  transactions: SerializedTransaction[];
+  participants: Participant[];
+  personalTotal: number;
   cachedAt: number;
-  etag?: string;
 }
 
 export interface CachedRegistryData {
@@ -129,58 +177,26 @@ export interface CachedRegistryData {
   cachedAt: number;
 }
 
-export interface CachedRegistries {
-  userId: string;
-  registries: unknown[];
-  cachedAt: number;
+/**
+ * True when a cached history list is guaranteed current with the book's live
+ * state, so opening History requires zero network calls to Cloudflare.
+ */
+export function isHistoryCacheFresh(
+  entry: CachedHistoryList | undefined,
+  currentLastModified: string | null,
+  currentIsPro: boolean,
+): boolean {
+  if (!entry) return false;
+  if (entry.isPro !== currentIsPro) return false;
+  if (!currentLastModified || !entry.lastModified) return false;
+  return entry.lastModified === currentLastModified;
 }
 
-export interface CachedMeta {
-  key: string;
-  value: unknown;
+function exerciseDetailKey(registryId: string, exerciseId: string): string {
+  return `${registryId}:ex:${exerciseId}`;
 }
 
 export const cache = {
-  getTransactions(
-    registryId: string,
-    exerciseId: string | null,
-  ): Promise<CachedTransactionEntry | undefined> {
-    const key = `${registryId}:${exerciseId ?? "active"}`;
-    return get<CachedTransactionEntry>(STORES.transactions, key);
-  },
-
-  async setTransactions(
-    registryId: string,
-    exerciseId: string | null,
-    data: unknown[],
-    etag?: string,
-  ): Promise<void> {
-    const key = `${registryId}:${exerciseId ?? "active"}`;
-    await put(STORES.transactions, {
-      key,
-      registryId,
-      exerciseId,
-      data,
-      cachedAt: Date.now(),
-      etag,
-    } satisfies CachedTransactionEntry);
-  },
-
-  getRegistryData(registryId: string): Promise<CachedRegistryData | undefined> {
-    return get<CachedRegistryData>(STORES.registryData, registryId);
-  },
-
-  async setRegistryData(
-    registryId: string,
-    data: Omit<CachedRegistryData, "registryId" | "cachedAt">,
-  ): Promise<void> {
-    await put(STORES.registryData, {
-      registryId,
-      ...data,
-      cachedAt: Date.now(),
-    } satisfies CachedRegistryData);
-  },
-
   getRegistrySnapshot(registryId: string): Promise<CachedRegistryData | undefined> {
     return get<CachedRegistryData>(STORES.registryData, registryId);
   },
@@ -192,47 +208,71 @@ export const cache = {
     } satisfies CachedRegistryData);
   },
 
-  getRegistries(userId: string): Promise<CachedRegistries | undefined> {
-    return get<CachedRegistries>(STORES.registries, userId);
+  async getHistoryList(registryId: string): Promise<CachedHistoryList | undefined> {
+    const raw = await get<Partial<CachedHistoryList>>(STORES.exercises, registryId);
+    // Guard against pre-B1 records that lacked personalTotals/isPro.
+    if (
+      !raw ||
+      !Array.isArray(raw.exercises) ||
+      typeof raw.personalTotals !== "object" ||
+      raw.personalTotals === null ||
+      typeof raw.isPro !== "boolean"
+    ) {
+      return undefined;
+    }
+    return raw as CachedHistoryList;
   },
 
-  async setRegistries(userId: string, registries: unknown[]): Promise<void> {
-    await put(STORES.registries, {
-      userId,
-      registries,
-      cachedAt: Date.now(),
-    } satisfies CachedRegistries);
-  },
-
-  getExercises(
-    registryId: string,
-  ): Promise<{ exercises: unknown[]; cachedAt: number } | undefined> {
-    return get(STORES.exercises, registryId);
-  },
-
-  async setExercises(registryId: string, exercises: unknown[]): Promise<void> {
+  async setHistoryList(entry: Omit<CachedHistoryList, "cachedAt">): Promise<void> {
     await put(STORES.exercises, {
-      registryId,
-      exercises,
+      ...entry,
       cachedAt: Date.now(),
-    });
+    } satisfies CachedHistoryList);
   },
 
-  async getMeta(key: string): Promise<unknown> {
-    const entry = await get<CachedMeta>(STORES.meta, key);
-    return entry?.value;
+  async getExerciseDetail(
+    registryId: string,
+    exerciseId: string,
+  ): Promise<CachedExerciseDetail | undefined> {
+    const raw = await get<Partial<CachedExerciseDetail>>(
+      STORES.transactions,
+      exerciseDetailKey(registryId, exerciseId),
+    );
+    if (
+      !raw ||
+      !raw.exercise ||
+      !Array.isArray(raw.transactions) ||
+      !Array.isArray(raw.participants)
+    ) {
+      return undefined;
+    }
+    return raw as CachedExerciseDetail;
   },
 
-  async setMeta(key: string, value: unknown): Promise<void> {
-    await put(STORES.meta, { key, value } satisfies CachedMeta);
+  async setExerciseDetail(detail: Omit<CachedExerciseDetail, "key" | "cachedAt">): Promise<void> {
+    await put(STORES.transactions, {
+      ...detail,
+      key: exerciseDetailKey(detail.registryId, detail.exerciseId),
+      cachedAt: Date.now(),
+    } satisfies CachedExerciseDetail);
+  },
+
+  /**
+   * Drop the active snapshot and history list after a "Cortar" settle while
+   * keeping immutable past cut details cached in `STORES.transactions`.
+   */
+  async invalidateActiveAndHistoryList(registryId: string): Promise<void> {
+    await Promise.all([
+      deleteEntry(STORES.registryData, registryId),
+      deleteEntry(STORES.balance, registryId),
+      deleteEntry(STORES.exercises, registryId),
+    ]);
   },
 
   async invalidateRegistry(registryId: string): Promise<void> {
-    const entries = (await getAllByIndex(
-      STORES.transactions,
-      "registryId",
-      registryId,
-    )) as CachedTransactionEntry[];
+    const entries = (await getAllByIndex(STORES.transactions, "registryId", registryId)) as Array<{
+      key: string;
+    }>;
     await Promise.all([
       deleteEntry(STORES.registryData, registryId),
       deleteEntry(STORES.balance, registryId),
