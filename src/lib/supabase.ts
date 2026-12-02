@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getCookie } from "./auth-cookies";
 import { env, isDev } from "./env";
+import { verifySupabaseJwt } from "./jwt";
 
 const supabaseUrl = env("SUPABASE_URL") ?? "";
 const supabaseAnonKey = env("SUPABASE_ANON_KEY") ?? "";
@@ -52,22 +53,33 @@ export async function getUserFromRequest(req: Request): Promise<AuthResult | nul
 
   if (!accessToken) return null;
 
-  const client = createServerClient();
-
-  devLog("Validating access token...");
-  const { data, error } = await client.auth.getUser(accessToken);
-  if (!error && data.user) {
-    devLog("Token valid for:", data.user.email);
-    return {
-      user: {
-        id: data.user.id,
-        email: data.user.email ?? "",
-        name: data.user.user_metadata?.name as string | undefined,
-      },
-    };
+  // Fast path: verify the asymmetric Supabase JWT locally with cached JWKS
+  // (~<1 ms) instead of making a network round trip to GoTrue on every request.
+  const verified = await verifySupabaseJwt(accessToken, supabaseUrl);
+  if (verified.status === "valid") {
+    devLog("Token verified locally for:", verified.user.email);
+    return { user: verified.user };
   }
 
-  devLog("Token invalid:", error?.message);
+  const client = createServerClient();
+
+  if (verified.status === "fallback") {
+    devLog("Falling back to GoTrue getUser...");
+    const { data, error } = await client.auth.getUser(accessToken);
+    if (!error && data.user) {
+      devLog("Token valid for:", data.user.email);
+      return {
+        user: {
+          id: data.user.id,
+          email: data.user.email ?? "",
+          name: data.user.user_metadata?.name as string | undefined,
+        },
+      };
+    }
+    devLog("Token invalid:", error?.message);
+  } else {
+    devLog(`Local JWT check: ${verified.status}`);
+  }
 
   if (!refreshToken) return null;
 
