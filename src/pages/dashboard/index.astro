@@ -32,9 +32,13 @@ let balanceBreakdown: BalanceBreakdownEntry[] = [];
 let lastModified: string | null = null;
 
 if (registryId && userId) {
+  lastModified = Astro.locals.activeRegistry?.lastModified?.toISOString() ??
+    null;
+
   const { transactions: txs } = await getCachedTransactions(
     registryId,
     () => getActiveTransactions(registryId),
+    lastModified,
   );
 
   transactionPayments = await getTransactionPaymentsForRegistry(registryId);
@@ -44,6 +48,7 @@ if (registryId && userId) {
   const candidates = await getCachedSpawnCandidates(
     registryId,
     () => getSpawnCandidates(registryId),
+    lastModified,
   );
 
   const participantMap = new Map(
@@ -70,8 +75,6 @@ if (registryId && userId) {
   );
 
   currentUserId = userId;
-  lastModified = Astro.locals.activeRegistry?.lastModified?.toISOString() ??
-    null;
 }
 
 const sidebarProps = await getSidebarServerProps(Astro);

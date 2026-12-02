@@ -46,10 +46,13 @@ export const GET: APIRoute = async (ctx) => {
   }
 
   const isActiveRegistry = registryId === ctx.locals.activeRegistry?.id;
+  const targetRegistry = ctx.locals.registries.find((r) => r.id === registryId);
 
-  // Fetch the registry stamp once and share it between both cache lookups
-  // (avoids a redundant SELECT last_modified query).
-  const stamp = await getStamp(registryId);
+  // Middleware already loaded every registry row for this user — reuse its
+  // last_modified stamp instead of issuing another SELECT last_modified.
+  const stamp = targetRegistry
+    ? (targetRegistry.lastModified?.toISOString() ?? null)
+    : await getStamp(registryId);
 
   const { transactions } = await getCachedTransactions(
     registryId,

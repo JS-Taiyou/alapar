@@ -11,14 +11,19 @@ import type { Transaction } from "./types";
 interface RegistryCache {
   transactions?: Transaction[];
   spawnCandidates?: Transaction[];
-  transactionCounts?: Map<string, number>;
   lastModified: string | null;
+  cachedAt: number;
+}
+
+interface TransactionCountEntry {
+  count: number;
   cachedAt: number;
 }
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const MAX_ENTRIES = 200;
 const cache = new Map<string, RegistryCache>();
+const transactionCountsCache = new Map<string, TransactionCountEntry>();
 const userActiveRegistries = new Map<string, string>();
 
 function evictIfNeeded(): void {
@@ -52,10 +57,12 @@ function evictIfNeeded(): void {
  */
 export function invalidateRegistry(registryId: string): void {
   cache.delete(registryId);
+  transactionCountsCache.delete(registryId);
 }
 
 export function clearAll(): void {
   cache.clear();
+  transactionCountsCache.clear();
 }
 
 export async function getStamp(registryId: string): Promise<string | null> {
@@ -160,31 +167,32 @@ export function getCachedTransactionCounts(registryIds: string[]): {
   hit: boolean;
 } {
   const now = Date.now();
-  for (const id of registryIds) {
-    const entry = cache.get(id);
-    if (!entry || entry.transactionCounts === undefined || now - entry.cachedAt >= CACHE_TTL_MS) {
-      return { counts: new Map(), hit: false };
-    }
-  }
-
   const counts = new Map<string, number>();
   for (const id of registryIds) {
-    const entry = cache.get(id);
-    if (entry?.transactionCounts) {
-      for (const [rid, cnt] of entry.transactionCounts) {
-        counts.set(rid, cnt);
-      }
+    const entry = transactionCountsCache.get(id);
+    if (!entry || now - entry.cachedAt >= CACHE_TTL_MS) {
+      return { counts: new Map(), hit: false };
     }
+    counts.set(id, entry.count);
   }
   return { counts, hit: true };
 }
 
-export function setCachedTransactionCounts(counts: Map<string, number>): void {
-  for (const [registryId] of counts) {
-    const entry = cache.get(registryId);
-    if (entry) {
-      entry.transactionCounts = counts;
+export function setCachedTransactionCounts(
+  counts: Map<string, number>,
+  registryIds?: string[],
+): void {
+  const now = Date.now();
+  const ids = registryIds ?? Array.from(counts.keys());
+  for (const registryId of ids) {
+    if (transactionCountsCache.size >= MAX_ENTRIES && !transactionCountsCache.has(registryId)) {
+      const oldestKey = transactionCountsCache.keys().next().value;
+      if (oldestKey !== undefined) transactionCountsCache.delete(oldestKey);
     }
+    transactionCountsCache.set(registryId, {
+      count: counts.get(registryId) ?? 0,
+      cachedAt: now,
+    });
   }
 }
 

@@ -39,7 +39,7 @@ export async function getSidebarServerProps(Astro: AstroGlobal): Promise<Sidebar
     let finalCounts = counts;
     if (!hit) {
       finalCounts = await getTransactionCounts(registryIds);
-      void setCachedTransactionCounts(finalCounts);
+      setCachedTransactionCounts(finalCounts, registryIds);
     }
     for (const r of Astro.locals.registries) {
       if ((finalCounts.get(r.id) ?? 0) === 0) deletableRegistryIds.add(r.id);

@@ -2,7 +2,7 @@
   "name": "A la Par",
   "short_name": "A la Par",
   "description": "Comparte gastos con tu pareja, amigos o roomies de forma sencilla",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "theme_color": "#093eaa",

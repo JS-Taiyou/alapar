@@ -1,7 +1,7 @@
 // Only build assets and public static files are ever cached. API responses
 // and HTML navigations can carry authenticated data, so they are strictly
 // network-only (see the fetch handler below).
-const BUILD_CACHE = "alapar-build-v6";
+const BUILD_CACHE = "alapar-build-v7";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -65,7 +65,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   // Cache-first only for immutable, non-sensitive assets: content-hashed
-  // build output under /assets/ and public static files.
+  // build output under /_astro/ and public static files.
   if (isStaticAsset(url.pathname)) {
     event.respondWith(cacheFirst(event.request));
     return;
@@ -80,9 +80,12 @@ self.addEventListener("fetch", (event) => {
 
 function isStaticAsset(pathname) {
   return (
-    pathname.startsWith("/assets/") ||
+    pathname.startsWith("/_astro/") ||
     pathname === "/logo.svg" ||
     pathname === "/favicon.ico" ||
+    pathname === "/icon-192.png" ||
+    pathname === "/icon-512.png" ||
+    pathname === "/apple-touch-icon.png" ||
     pathname === "/manifest.json" ||
     pathname === "/sw-register.js"
   );

@@ -230,10 +230,17 @@ describe("getCachedTransactionCounts", () => {
 });
 
 describe("setCachedTransactionCounts", () => {
-  it("silently skips registries that have no cache entry", () => {
-    // No cache entry for reg-1 → setCachedTransactionCounts is a no-op,
-    // and subsequent getCachedTransactionCounts still reports a miss.
-    setCachedTransactionCounts(new Map([["reg-1", 5]]));
+  it("caches counts independently of whether the registry has a dataset entry", () => {
+    setCachedTransactionCounts(new Map([["reg-1", 5]]), ["reg-1", "reg-2"]);
+    const { counts, hit } = getCachedTransactionCounts(["reg-1", "reg-2"]);
+    assertEquals(hit, true);
+    assertEquals(counts.get("reg-1"), 5);
+    assertEquals(counts.get("reg-2"), 0);
+  });
+
+  it("evicts the cached count when the registry is invalidated", () => {
+    setCachedTransactionCounts(new Map([["reg-1", 3]]), ["reg-1"]);
+    invalidateRegistry("reg-1");
     const { hit } = getCachedTransactionCounts(["reg-1"]);
     assertEquals(hit, false);
   });
