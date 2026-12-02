@@ -81,6 +81,7 @@ self.addEventListener("fetch", (event) => {
 function isStaticAsset(pathname) {
   return (
     pathname.startsWith("/_astro/") ||
+    pathname.startsWith("/fonts/") ||
     pathname === "/logo.svg" ||
     pathname === "/favicon.ico" ||
     pathname === "/icon-192.png" ||

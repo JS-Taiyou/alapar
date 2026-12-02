@@ -109,9 +109,40 @@ const rateLimit = defineMiddleware(async (context, next) => {
   return await next();
 });
 
+interface RequestTimings {
+  authMs?: number;
+  stateMs?: number;
+  handlerMs?: number;
+}
+
+const requestTimings = new WeakMap<Request, RequestTimings>();
+
+function formatTiming(name: string, ms: number): string {
+  return `${name};dur=${ms.toFixed(1)}`;
+}
+
+// Exposes coarse phase durations (auth, state, handler, total) via the
+// standard Server-Timing header so latency can be inspected directly in
+// browser DevTools (desktop & mobile USB debugging) without exposing PII.
+const serverTiming = defineMiddleware(async (context, next) => {
+  const started = performance.now();
+  const timings: RequestTimings = {};
+  requestTimings.set(context.request, timings);
+  const response = await next();
+  const totalMs = performance.now() - started;
+  const entries: string[] = [];
+  if (timings.authMs !== undefined) entries.push(formatTiming("auth", timings.authMs));
+  if (timings.stateMs !== undefined) entries.push(formatTiming("state", timings.stateMs));
+  if (timings.handlerMs !== undefined) entries.push(formatTiming("handler", timings.handlerMs));
+  entries.push(formatTiming("total", totalMs));
+  response.headers.set("Server-Timing", entries.join(", "));
+  return response;
+});
+
 const authState = defineMiddleware(async (context, next) => {
   const path = context.url.pathname;
   const req = context.request;
+  const timings = requestTimings.get(req);
   devLog(`>> REQUEST ${req.method} ${path}`);
 
   context.locals.user = null;
@@ -144,10 +175,14 @@ const authState = defineMiddleware(async (context, next) => {
   const devAuthId = devAuthActive()
     ? getCookie(req.headers.get("cookie") ?? "", DEV_AUTH_COOKIE)
     : null;
+  const authStart = performance.now();
   const authResult = devAuthId ? devAuthResult(devAuthId) : await getUserFromRequest(req);
+  if (timings) timings.authMs = performance.now() - authStart;
   if (!authResult) {
     devLog("  No auth result, continuing without user");
+    const handlerStart = performance.now();
     const response = await next();
+    if (timings) timings.handlerMs = performance.now() - handlerStart;
     devLog(`<< RESPONSE ${req.method} ${path} (no user, status=${response?.status})`);
     return response;
   }
@@ -166,6 +201,7 @@ const authState = defineMiddleware(async (context, next) => {
 
   if (!fullStateNeeded) {
     devLog("  Lightweight path, querying user...");
+    const stateStart = performance.now();
     const userResult = await query(
       `SELECT u.*, ${USER_PRO_SQL} FROM users u WHERE u.supabase_auth_id = $1`,
       [authUser.id],
@@ -199,7 +235,10 @@ const authState = defineMiddleware(async (context, next) => {
         pro: (row.pro as "subscribed" | "grandfathered" | null) ?? null,
       };
     }
+    if (timings) timings.stateMs = performance.now() - stateStart;
+    const handlerStart = performance.now();
     const response = await next();
+    if (timings) timings.handlerMs = performance.now() - handlerStart;
     devLog(`<< RESPONSE ${req.method} ${path} (lightweight, status=${response?.status})`);
     if (authResult.refreshedTokens && response) {
       devLog("  Setting refreshed cookies");
@@ -213,6 +252,7 @@ const authState = defineMiddleware(async (context, next) => {
   }
 
   devLog("  Full state path, resolving...");
+  const stateStart = performance.now();
   const state = await resolveUserState(authUser.id);
   devLog("  State resolved, user:", state.user?.email, "hasRegistry:", !!state.activeRegistry);
 
@@ -224,7 +264,10 @@ const authState = defineMiddleware(async (context, next) => {
       authUser.name ?? authUser.email.split("@")[0],
     );
     context.locals.user = user;
+    if (timings) timings.stateMs = performance.now() - stateStart;
+    const handlerStart = performance.now();
     const response = await next();
+    if (timings) timings.handlerMs = performance.now() - handlerStart;
     if (authResult.refreshedTokens && response) {
       setAuthCookies(
         response.headers,
@@ -239,6 +282,7 @@ const authState = defineMiddleware(async (context, next) => {
     await query("UPDATE users SET name = $1 WHERE id = $2", [authUser.name, state.user.id]);
     state.user = { ...state.user, name: authUser.name };
   }
+  if (timings) timings.stateMs = performance.now() - stateStart;
 
   context.locals.user = state.user;
   context.locals.registries = state.registries;
@@ -250,7 +294,9 @@ const authState = defineMiddleware(async (context, next) => {
   context.locals.ownerRegistryIds = state.ownerRegistryIds;
   context.locals.activeRegistryPlan = state.activeRegistryPlan;
 
+  const handlerStart = performance.now();
   const response = await next();
+  if (timings) timings.handlerMs = performance.now() - handlerStart;
   if (authResult.refreshedTokens && response) {
     setAuthCookies(
       response.headers,
@@ -303,6 +349,7 @@ const guard = defineMiddleware(async (context, next) => {
 const requestDb = defineMiddleware((_context, next) => withRequestDb(() => next()));
 
 export const onRequest = sequence(
+  serverTiming,
   registerRuntimeBindings,
   requestDb,
   csrf,
