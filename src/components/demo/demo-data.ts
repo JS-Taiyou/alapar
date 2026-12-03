@@ -44,6 +44,7 @@ interface SeedRegistry {
   name: string;
   ownerId: string;
   memberIds: string[];
+  entities?: Entity[];
   defaultSplit: DefaultSplit | null;
   transactions: SeedTransaction[];
   transactionPayments: (Omit<TransactionPayment, "createdAt"> & { createdAt: string })[];
@@ -99,12 +100,21 @@ export function buildDemoData(): { user: User; books: DemoBook[] } {
 
   const books = seed.registries.map((r): DemoBook => {
     const users = r.memberIds.map(toUser);
-    const participants: Participant[] = users.map(({ id, name, color, pro }) => ({
-      id,
-      name,
-      color,
-      pro,
+    const entities: Entity[] = (r.entities ?? []).map((e) => ({
+      id: e.id,
+      name: e.name,
+      color: e.color,
+      ...(e.kind ? { kind: e.kind } : {}),
     }));
+    const participants: Participant[] = [
+      ...users.map(({ id, name, color, pro }) => ({
+        id,
+        name,
+        color,
+        pro,
+      })),
+      ...entities.map(({ id, name, color }) => ({ id, name, color })),
+    ];
     const paidBy = new Map(participants.map((p) => [p.id, p]));
 
     const transactions: EnrichedTransaction[] = r.transactions.map((t) => ({
@@ -161,8 +171,8 @@ export function buildDemoData(): { user: User; books: DemoBook[] } {
         currentUserId,
         defaultSplit: r.defaultSplit,
         spawnCandidates: [],
-        entityIds: [],
-        entities: [],
+        entityIds: entities.map((e) => e.id),
+        entities,
         lastModified: lastActivity?.toISOString() ?? null,
         // None of the seed expenses leaves a cent over, so nobody has taken a
         // turn yet: the first one a visitor adds starts the book's line.

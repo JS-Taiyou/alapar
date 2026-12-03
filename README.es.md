@@ -16,7 +16,7 @@
 A la Par nació como un proyecto de **Deno**, construido sobre **Fresh**, el
 framework web de Deno (Preact + islas renderizadas en servidor), y desplegado
 en **Deno Deploy**. Cuando se anunció la adquisición de Deno por Cloudflare, el
-proyecto fue portado a **Astro 7 + React 19**, desplegado en Cloudflare Workers
+proyecto fue portado a **Astro 7 + React 19**, desplegado en Cloudflare Workers.
 El código de Fresh vive en el historial de git (pre-`6b9a4d3` en `main`);
 consulta [`MIGRATION.md`](MIGRATION.md) para el mapa del port y lo que falta.
 
@@ -29,6 +29,10 @@ cargos recurrentes y pagos directos entre miembros.
 
 - **Registros para cualquier contexto** — parejas, roomies, viajes; cada usuario
   puede pertenecer a varios grupos
+- **Terceros (por libro)** — agrega personas que no crearán cuenta (por ej.
+  familiares) o cuentas y lugares donde va tu dinero (bancos, tarjetas de
+  débito/crédito, cuentas de ahorro), diferenciados como _Persona_ o _Cuenta /
+  Lugar_
 - **Meses y cargos recurrentes** — sigue los pagos restantes de cada compra a
   plazos y las suscripciones vigentes
 - **Cálculo automático de saldos** — balancea pagos entre cualquier par de
@@ -36,11 +40,14 @@ cargos recurrentes y pagos directos entre miembros.
 - **Corte de ejercicio** — archiva las transacciones del periodo y empieza en
   ceros; los saldos pendientes se arrastran como transacciones de apertura para
   que nada se pierda
-- **Historial con búsqueda** — busca ejercicios cerrados por nombre y
-  consúltalos cuando quieras
+- **Historial instantáneo con búsqueda** — busca ejercicios cerrados por nombre
+  y consúltalos cuando quieras con transiciones en cliente sin recargas,
+  respaldadas por IndexedDB
 - **Interfaz bilingüe** — español/inglés con un selector por usuario
-- **PWA instalable** — actualizaciones optimistas, caché con service workers
-  e instalación en Android y escritorio
+- **PWA instalable** — actualizaciones optimistas, caché en IndexedDB (fotos del
+  libro activo, listados de histórico validados por sello y cortes cerrados
+  inmutables), fuentes locales y bundles cacheados por el service worker, e
+  instalación en Android y escritorio
 - **Sincronización por versiones** — los cambios de otros miembros llegan vía
   un chequeo horario de versión contra un espejo KV en el edge (barato: sin
   tocar la base de datos cuando nada cambió), con refresco inmediato al
@@ -48,30 +55,42 @@ cargos recurrentes y pagos directos entre miembros.
 
 ## Stack técnico
 
-| Capa     | Tecnología                                                           |
-| -------- | -------------------------------------------------------------------- |
-| Frontend | Astro 7 + React 19, renderizado en servidor + componentes hidratados |
-| Runtime  | Node.js 22.12+ (npm, Astro CLI; Vite 8 por debajo vía Vite+)         |
-| Tooling  | Vite+ (`vp`) — lint (Oxlint), formato (Oxfmt), pruebas (Vitest)      |
-| Backend  | Supabase — Postgres, Auth (email/contraseña + Google OAuth), RLS     |
-| Estilos  | Tailwind CSS + DaisyUI (tema oscuro)                                 |
-| Hosting  | Cloudflare Workers (alapar.jorjoso.dev) — deploy automático vía CI   |
-| Empaque  | PWA (web manifest + service worker + Web Push)                       |
+| Capa     | Tecnología                                                                 |
+| -------- | -------------------------------------------------------------------------- |
+| Frontend | Astro 7 + React 19, renderizado en servidor + componentes hidratados       |
+| Runtime  | Node.js 22.12+ (npm, Astro CLI; Vite 8 por debajo vía Vite+)               |
+| Tooling  | Vite+ (`vp`) — lint (Oxlint), formato (Oxfmt), pruebas (Vitest)            |
+| Backend  | Supabase — Postgres, Auth (email/contraseña + Google OAuth), RLS           |
+| Estilos  | Tailwind CSS + DaisyUI (tema oscuro) + fuente variable Sora auto-hospedada |
+| Hosting  | Cloudflare Workers + Hyperdrive + KV (alapar.jorjoso.dev) — deploy vía CI  |
+| Empaque  | PWA (web manifest + service worker + caché IndexedDB + Web Push)           |
 
 ## Detalles de ingeniería
 
 - **Aritmética monetaria en centavos enteros** — el motor de repartos y los
   deltas de saldo persistidos usan aritmética exacta en centavos, y la API
   valida que las partes sumen el monto total antes de guardar nada.
-- **Reparto determinista del sobrante** — cuando una división no es exacta, los
-  centavos restantes se asignan de forma reproducible (sembrados con un UUID por
-  transacción): saldos auditables y justos en agregado.
+- **Una fila para los centavos sobrantes** — un centavo que no se puede dividir
+  lo reparte el servidor contra una fila que lleva cada libro: solo centavos
+  enteros, mayores residuos primero, empates para quien está al frente de la fila
+  y quien recibe un centavo pasa al final. Entre n miembros cada quien espera
+  n − 1 turnos en un orden que nunca cambia; las parcialidades toman turno de la
+  misma fila.
 - **Persistencia exacta de saldos** — los deltas por usuario se guardan como
   `NUMERIC(12,2)` en una tabla `transaction_balances` y se suman con aritmética
   exacta de SQL, eliminando las discrepancias de 1-2 centavos que se acumulan
   con totales flotantes. Las escrituras multi-paso (transacción + pagos +
   deltas, uniones por invitación, clonación por lotes) corren dentro de
   transacciones de BD, así que una falla parcial no deja saldos inconsistidos.
+- **Baja latencia en el edge y shell PWA con IndexedDB** — los JWT ES256/RS256
+  de Supabase se validan localmente en el Worker con Web Crypto + JWKS cacheado
+  (sin viaje de red a Auth en cada petición), las lecturas a Postgres reutilizan
+  clientes de Hyperdrive por request con fan-out en paralelo y exponen
+  `Server-Timing`, y la navegación libro activo ↔ histórico ↔ detalle de corte
+  corre dentro de un solo shell React respaldado por IndexedDB (cero llamadas a
+  Cloudflare para histórico sin cambios y cortes cerrados inmutables; el HTML
+  autenticado y `/api/*` se mantienen estrictamente `network-only` en el service
+  worker por privacidad).
 - **Sync sin conexiones pegajosas** — el cliente compara un sello de versión
   (fuente: Postgres) espejado en Workers KV; si no cuadra, paga un refetch
   completo; si cuadra, cuesta una lectura de KV de milisegundos. Tus propias
@@ -133,13 +152,15 @@ npm run preview    # previsualiza la build
 npm run check      # type-check (.astro + .ts vía astro check)
 npm run lint       # Oxlint vía Vite+ (con tipos)
 npm run fmt        # Oxfmt vía Vite+ (usa fmt:check para solo verificar)
-npm test           # Vitest vía Vite+ (pasa mientras se porta la suite)
+npm test           # Vitest vía Vite+
+npm run db:schema  # aplica db/schema.sql al Postgres local
+npm run db:seed    # aplica db/seed.sql (usuarios y registros demo)
 ```
 
 ## Pruebas
 
 ```bash
-npm test           # suite Vitest (489 tests, BD simulada — sin DATABASE_URL)
+npm test           # suite Vitest (614 tests, BD simulada — sin DATABASE_URL)
 ```
 
 La suite cubre el motor de saldos y repartos (las partes siempre suman el

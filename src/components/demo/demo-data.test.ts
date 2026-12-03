@@ -119,4 +119,16 @@ describe("demo seed data", () => {
       assertEquals(cents(breakdown), cents(b.snapshot.balance), b.registry.name);
     }
   });
+
+  it("keeps demo third-party ids distinct from members and matches snapshot entityIds", () => {
+    for (const b of books) {
+      const memberIds = new Set(b.users.map((u) => u.id));
+      const entityIds = b.snapshot.entities.map((e) => e.id);
+      assertEquals(new Set(entityIds).size, entityIds.length);
+      assertEquals(b.snapshot.entityIds, entityIds);
+      for (const id of entityIds) {
+        assert(!memberIds.has(id), `${b.registry.name}: entity id collides with member ${id}`);
+      }
+    }
+  });
 });

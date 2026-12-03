@@ -15,6 +15,6 @@ const locale = resolveLocale(
 const demo = buildDemoData();
 ---
 
-<Base title="Demo - A la par">
+<Base title="Demo - A la par" transitions={false}>
   <DemoApp user={demo.user} books={demo.books} locale={locale} client:load />
 </Base>

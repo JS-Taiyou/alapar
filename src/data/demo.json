@@ -297,6 +297,20 @@
       "name": "Gastos de Pareja",
       "ownerId": "demo-user-0001",
       "memberIds": ["demo-user-0001", "demo-user-0006"],
+      "entities": [
+        {
+          "id": "demo-entity-0001",
+          "name": "Cuenta de ahorro",
+          "color": "#06b6d4",
+          "kind": "account"
+        },
+        {
+          "id": "demo-entity-0002",
+          "name": "Abuela",
+          "color": "#f97316",
+          "kind": "person"
+        }
+      ],
       "defaultSplit": null,
       "transactions": [
         {

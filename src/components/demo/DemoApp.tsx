@@ -40,7 +40,7 @@ export default function DemoApp(props: DemoAppProps) {
       deletableRegistryIds={new Set()}
       // Always open: the books are what the demo is here to show.
       initialCollapsed={false}
-      entities={[]}
+      entities={first.snapshot.entities}
       showUpgrade={false}
       locale={locale}
       transactions={first.snapshot.transactions}
