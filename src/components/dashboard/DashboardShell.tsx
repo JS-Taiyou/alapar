@@ -511,23 +511,11 @@ export default function DashboardShell(props: DashboardShellProps) {
     applySnapshot(snapshot);
   }
 
-  function handleEntitiesChanged(entities: Entity[]) {
-    if (props.isDemo) {
-      const { users, entityIds, registryId } = stateRef.current;
-      dispatch({ type: "SET_ENTITIES", entities });
-      dispatch({
-        type: "APPLY_SNAPSHOT",
-        snapshot: {
-          registryId,
-          users: [
-            ...users.filter((u) => !entityIds.has(u.id)),
-            ...entities.map(({ id, name, color }) => ({ id, name, color })),
-          ],
-        },
-      });
-      return;
-    }
+  function handleEntitiesChanged(entities: Entity[], lastModified?: string | null) {
     dispatch({ type: "SET_ENTITIES", entities });
+    if (lastModified) {
+      dispatch({ type: "SET_LAST_MODIFIED", stamp: lastModified });
+    }
   }
 
   async function validateCacheInBackground(

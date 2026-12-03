@@ -1,6 +1,6 @@
 import { bumpRegistryVersion } from "@/lib/registry-version";
 import type { APIRoute } from "astro";
-import { createEntity, getEntities } from "@/lib/store";
+import { createEntity, getEntities, normalizeEntityKind } from "@/lib/store";
 import { invalidateRegistry } from "@/lib/server-cache";
 
 export const GET: APIRoute = async (ctx) => {
@@ -27,6 +27,7 @@ export const GET: APIRoute = async (ctx) => {
       id: e.id,
       name: e.name,
       color: e.color,
+      ...(e.kind ? { kind: e.kind } : {}),
     })),
   );
 };
@@ -38,7 +39,7 @@ export const POST: APIRoute = async (ctx) => {
   }
 
   const body = await ctx.request.json();
-  const { name, color, registryId } = body;
+  const { name, color, registryId, kind } = body;
 
   if (!name || !name.trim()) {
     return Response.json({ error: "Nombre requerido" }, { status: 400 });
@@ -54,19 +55,28 @@ export const POST: APIRoute = async (ctx) => {
     return Response.json({ error: "No eres miembro" }, { status: 403 });
   }
 
-  const entity = await createEntity(activeRegistryId, name.trim(), color, userId);
-  if (!entity) {
+  const created = await createEntity(
+    activeRegistryId,
+    name.trim(),
+    color,
+    userId,
+    normalizeEntityKind(kind),
+  );
+  if (!created) {
     return Response.json({ error: "No eres miembro" }, { status: 403 });
   }
 
   invalidateRegistry(activeRegistryId);
   void bumpRegistryVersion(activeRegistryId);
 
+  const { entity, lastModified } = created;
   return Response.json(
     {
       id: entity.id,
       name: entity.name,
       color: entity.color,
+      ...(entity.kind ? { kind: entity.kind } : {}),
+      lastModified,
     },
     { status: 201 },
   );

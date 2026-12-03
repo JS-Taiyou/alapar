@@ -72,7 +72,7 @@ export const GET: APIRoute = async (ctx) => {
     deltaBalance !== null ? deltaBalance : await calculateBalance(userId, registryId, transactions);
 
   let participants: { id: string; name: string; color: string }[];
-  let entities: { id: string; name: string; color: string }[];
+  let entities: { id: string; name: string; color: string; kind?: "person" | "account" }[];
   let defaultSplit: unknown;
 
   if (isActiveRegistry || !otherParticipants) {
@@ -119,7 +119,12 @@ export const GET: APIRoute = async (ctx) => {
     entityIds,
     entities: isActiveRegistry
       ? ctx.locals.entities
-      : entities.map((e) => ({ id: e.id, name: e.name, color: e.color })),
+      : entities.map((e) => ({
+          id: e.id,
+          name: e.name,
+          color: e.color,
+          ...(e.kind ? { kind: e.kind } : {}),
+        })),
     currentUserId: userId,
     lastModified:
       ctx.locals.registries.find((r) => r.id === registryId)?.lastModified?.toISOString() ?? null,

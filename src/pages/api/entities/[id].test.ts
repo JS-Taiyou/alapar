@@ -60,19 +60,47 @@ describe("entity PUT (rename)", () => {
     assertEquals(res.status, 404);
   });
 
-  it("renames and returns 200 when the entity exists", async () => {
-    // getEntities returns the entity row so updateEntity finds it; the
-    // membership-scoped UPDATE then gets rowCount 1 from the same stub.
-    __setQueryResult(() => ({
-      rows: [{ entities_json: [{ id: "e-1", name: "Old", color: "#000" }] }],
-    }));
+  it("renames, updates kind, and honors explicit registryId for another member book", async () => {
+    const stamp = "2026-12-03T12:00:00.000Z";
+    __setQueryResult((text) =>
+      text.includes("UPDATE registries")
+        ? { rows: [{ last_modified: stamp }], rowCount: 1 }
+        : { rows: [{ entities_json: [{ id: "e-1", name: "Old", color: "#000" }] }] },
+    );
     const ctx = makeCtx({
-      req: jsonRequest(URL, { name: "New Name" }),
+      req: jsonRequest(URL, {
+        name: "Abuela",
+        color: "#f97316",
+        kind: "person",
+        registryId: "r2",
+      }),
       params: { id: "e-1" },
-      locals: { user, activeRegistry: { id: "r1" } as never },
+      locals: {
+        user,
+        activeRegistry: { id: "r1" } as never,
+        registries: [{ id: "r1" } as never, { id: "r2" } as never],
+      },
     });
     const res = await handler.PUT!(ctx as never);
     assertEquals(res.status, 200);
+    const body = (await res.json()) as { name: string; kind?: string; lastModified: string | null };
+    assertEquals(body.name, "Abuela");
+    assertEquals(body.kind, "person");
+    assertEquals(body.lastModified, stamp);
+  });
+
+  it("rejects PUT targeting a registry the user does not belong to with 403", async () => {
+    const ctx = makeCtx({
+      req: jsonRequest(URL, { name: "X", registryId: "r-stranger" }),
+      params: { id: "e-1" },
+      locals: {
+        user,
+        activeRegistry: { id: "r1" } as never,
+        registries: [{ id: "r1" } as never],
+      },
+    });
+    const res = await handler.PUT!(ctx as never);
+    assertEquals(res.status, 403);
   });
 });
 
@@ -109,11 +137,8 @@ describe("entity DELETE", () => {
     assertEquals(res.status, 409);
   });
 
-  it("returns 204 when the entity is deleted successfully", async () => {
-    // deleteEntity makes 3 sequential queries: a tx-check (SELECT 1 FROM
-    // transactions...), getEntities (SELECT entities_json...), and a
-    // membership-scoped UPDATE. Return empty rows for the tx-check, the
-    // entity for getEntities, and rowCount 1 for the UPDATE.
+  it("returns 204 with X-Registry-Stamp when the entity is deleted successfully", async () => {
+    const stamp = "2026-12-03T12:30:00.000Z";
     __setQueryResult((text) => {
       if (text.includes("SELECT 1 FROM transactions")) return { rows: [] };
       if (text.includes("SELECT entities_json")) {
@@ -121,14 +146,33 @@ describe("entity DELETE", () => {
           rows: [{ entities_json: [{ id: "e-1", name: "X", color: "#000" }] }],
         };
       }
-      return { rows: [], rowCount: 1 };
+      return { rows: [{ last_modified: stamp }], rowCount: 1 };
     });
     const ctx = makeCtx({
-      req: jsonDelete(URL, {}),
+      req: jsonDelete(`${URL}?registryId=r2`, {}),
       params: { id: "e-1" },
-      locals: { user, activeRegistry: { id: "r1" } as never },
+      locals: {
+        user,
+        activeRegistry: { id: "r1" } as never,
+        registries: [{ id: "r1" } as never, { id: "r2" } as never],
+      },
     });
     const res = await handler.DELETE!(ctx as never);
     assertEquals(res.status, 204);
+    assertEquals(res.headers.get("X-Registry-Stamp"), stamp);
+  });
+
+  it("rejects DELETE targeting a registry the user does not belong to with 403", async () => {
+    const ctx = makeCtx({
+      req: jsonDelete(`${URL}?registryId=r-stranger`, {}),
+      params: { id: "e-1" },
+      locals: {
+        user,
+        activeRegistry: { id: "r1" } as never,
+        registries: [{ id: "r1" } as never],
+      },
+    });
+    const res = await handler.DELETE!(ctx as never);
+    assertEquals(res.status, 403);
   });
 });

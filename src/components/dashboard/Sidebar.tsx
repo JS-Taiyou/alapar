@@ -35,7 +35,7 @@ interface SidebarProps {
    */
   onRegistrySwitch?: (id: string) => void;
   /** Entity-list updates propagated to the owning store (shell mode only). */
-  onEntitiesChanged?: (entities: Entity[]) => void;
+  onEntitiesChanged?: (entities: Entity[], lastModified?: string | null) => void;
   /**
    * Demo mode (/demo): there is no session behind the sidebar. Logout,
    * invite and the default-split config are not rendered; rename and "new
@@ -141,13 +141,13 @@ export default function Sidebar(props: SidebarProps) {
     setEntityList(props.entities);
   }, [props.entities]);
 
-  function handleEntitiesChanged(announcement: Entity[] | null) {
+  function handleEntitiesChanged(announcement: Entity[] | null, lastModified?: string | null) {
     if (announcement) {
       setEntityList(announcement);
-      props.onEntitiesChanged?.(announcement);
+      props.onEntitiesChanged?.(announcement, lastModified);
       return;
     }
-    // The post-mutation refetch itself failed — try once more from here.
+    // Fallback recovery if a caller explicitly requests a server refresh.
     const rid = activeRegistryId;
     if (!rid) return;
     fetch(`/api/entities?registryId=${rid}`)
@@ -899,44 +899,28 @@ export default function Sidebar(props: SidebarProps) {
             collapsed && !mobileOpen ? "px-1.5 pb-1.5" : "px-4 pb-2"
           }`}
         >
-          <div
-            className={`transition-opacity duration-200 ${
-              collapsed && !mobileOpen ? "opacity-0 h-0 overflow-hidden" : "opacity-100"
+          <button
+            type="button"
+            onClick={() => {
+              setMobileOpen(false);
+              setEntitiesOpen(true);
+            }}
+            className={`w-full flex items-center bg-white/5 hover:bg-white/10 border border-white/10 rounded-custom text-sm font-semibold text-white justify-center ${
+              collapsed && !mobileOpen ? "p-2.5" : "gap-2 py-2.5 px-3"
             }`}
+            title={t("sidebar.third_parties")}
+            aria-label={t("sidebar.third_parties")}
           >
-            <EntityManager
-              registryId={activeRegistryId}
-              entities={entityList}
-              onEntitiesChanged={handleEntitiesChanged}
-              externalOpen={entitiesOpen || undefined}
-              onExternalClose={() => setEntitiesOpen(false)}
-              locale={props.locale}
-              isDemo={props.isDemo}
-            />
-          </div>
-          {collapsed && !mobileOpen && (
-            <button
-              type="button"
-              onClick={() => setEntitiesOpen(true)}
-              className="w-full flex items-center justify-center p-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-custom text-white"
-              title={t("sidebar.third_parties")}
-              aria-label={t("sidebar.third_parties")}
-            >
-              <svg
-                className="w-5 h-5 shrink-0"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
-          )}
+            <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="2"
+              />
+            </svg>
+            {(!collapsed || mobileOpen) && <span>{t("entities.title")}</span>}
+          </button>
         </div>
       )}
 
@@ -1057,6 +1041,20 @@ export default function Sidebar(props: SidebarProps) {
         </div>
         {sidebarContent}
       </aside>
+
+      {activeRegistryId && (
+        <EntityManager
+          registryId={activeRegistryId}
+          registryName={registries.find((r) => r.id === activeRegistryId)?.name}
+          entities={entityList}
+          onEntitiesChanged={handleEntitiesChanged}
+          isOpen={entitiesOpen}
+          onOpen={() => setEntitiesOpen(true)}
+          onClose={() => setEntitiesOpen(false)}
+          locale={props.locale}
+          isDemo={props.isDemo}
+        />
+      )}
 
       {showInvite && (
         <Modal

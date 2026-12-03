@@ -1,4 +1,4 @@
-import type { Participant } from "./types";
+import type { Entity, Participant } from "./types";
 
 const DB_NAME = "alapar-cache";
 const DB_VERSION = 1;
@@ -170,7 +170,7 @@ export interface CachedRegistryData {
   defaultSplit: unknown;
   spawnCandidates: unknown[];
   entityIds: string[];
-  entities: { id: string; name: string; color: string }[];
+  entities: Entity[];
   lastModified: string | null;
   /** Absent on snapshots cached before the book's line existed. */
   remainderQueue?: string[];

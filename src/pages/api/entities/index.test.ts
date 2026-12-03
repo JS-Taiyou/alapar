@@ -59,20 +59,33 @@ describe("entities POST", () => {
     assertEquals(res.status, 403);
   });
 
-  it("creates an entity and returns 201 for a member", async () => {
-    // createEntity → getEntities (SELECT entities_json) returns [] first,
-    // then the membership-scoped UPDATE (rowCount 1).
-    __setQueryResult(() => ({ rows: [], rowCount: 1 }));
+  it("creates an entity with kind and returns 201 for a member", async () => {
+    const stamp = "2026-12-03T12:00:00.000Z";
+    __setQueryResult((text) =>
+      text.includes("UPDATE registries")
+        ? { rows: [{ last_modified: stamp }], rowCount: 1 }
+        : { rows: [], rowCount: 1 },
+    );
     const ctx = makeCtx({
       req: jsonRequest(URL, {
-        name: "Landlord",
+        name: "BBVA",
         registryId: "r1",
-        color: "#999",
+        color: "#14b8a6",
+        kind: "account",
       }),
       locals: { user, registries: [{ id: "r1" } as never] },
     });
     const res = await handler.POST!(ctx as never);
     assertEquals(res.status, 201);
+    const body = (await res.json()) as {
+      name: string;
+      color: string;
+      kind?: string;
+      lastModified: string | null;
+    };
+    assertEquals(body.name, "BBVA");
+    assertEquals(body.kind, "account");
+    assertEquals(body.lastModified, stamp);
   });
 });
 

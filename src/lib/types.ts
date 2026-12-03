@@ -24,7 +24,13 @@ export interface User extends Participant {
   pro: "subscribed" | "grandfathered" | null;
 }
 
-export interface Entity extends Participant {}
+export type EntityKind = "person" | "account";
+
+export interface Entity extends Participant {
+  /** Optional visual category stored inside `registries.entities_json` (no SQL
+   * migration needed; legacy rows omit it). */
+  kind?: EntityKind;
+}
 
 export interface Transaction {
   id: string;

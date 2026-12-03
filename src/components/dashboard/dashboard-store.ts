@@ -190,12 +190,30 @@ export function dashboardReducer(state: DashboardState, action: DashboardAction)
     case "REBALANCE":
       return withBalances(state, state.transactions);
 
-    case "SET_ENTITIES":
-      return {
+    case "SET_ENTITIES": {
+      // Keep `users` (the full participant list used by TransactionModal,
+      // filters, and balance breakdown) synchronized with entity mutations so
+      // newly added, renamed, or removed third parties take effect immediately.
+      const realUsers = state.users.filter((u) => !state.entityIds.has(u.id));
+      const nextUsers: Participant[] = [
+        ...realUsers,
+        ...action.entities.map(({ id, name, color }) => ({ id, name, color })),
+      ];
+      const nextState: DashboardState = {
         ...state,
+        users: nextUsers,
         entities: action.entities,
         entityIds: new Set(action.entities.map((e) => e.id)),
       };
+      return {
+        ...nextState,
+        balanceEntries: calculatePairwiseBreakdown(
+          state.transactions as Parameters<typeof calculatePairwiseBreakdown>[0],
+          state.currentUserId,
+          allParticipants(nextState),
+        ),
+      };
+    }
 
     case "SET_ENTITY_IDS":
       return { ...state, entityIds: action.entityIds };

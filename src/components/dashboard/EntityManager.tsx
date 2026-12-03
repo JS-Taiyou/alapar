@@ -1,25 +1,22 @@
-import { useState } from "react";
-import type { Entity } from "../../lib/types";
+import { useEffect, useRef, useState } from "react";
+import type { Entity, EntityKind } from "../../lib/types";
 import { initials } from "../../lib/format";
 import { t as translate, type Locale } from "../../lib/i18n";
 import Modal from "../ui/Modal";
 
 interface EntityManagerProps {
   registryId: string;
+  /** Name of the active book, shown in the subtitle to reinforce per-book scope. */
+  registryName?: string;
   entities: Entity[];
   /**
-   * Announce the entity list to the owning dashboard shell after a mutation:
-   * the new list, or null when the post-mutation refetch itself failed (the
-   * shell then refetches on its own).
+   * Announce the updated entity list (and optional new server stamp) to the
+   * owning dashboard shell. Null triggers a fallback server refetch.
    */
-  onEntitiesChanged: (entities: Entity[] | null) => void;
-  /**
-   * Controlled open for parents that trigger the modal without this
-   * component's inline button (the collapsed sidebar's icon). While
-   * externalOpen is true the inline trigger is not rendered.
-   */
-  externalOpen?: boolean;
-  onExternalClose?: () => void;
+  onEntitiesChanged: (entities: Entity[] | null, lastModified?: string | null) => void;
+  isOpen: boolean;
+  onOpen: () => void;
+  onClose: () => void;
   locale?: Locale;
   /**
    * Demo mode (/demo): create and edit are applied in memory through
@@ -29,344 +26,703 @@ interface EntityManagerProps {
   isDemo?: boolean;
 }
 
+const ENTITY_COLORS: { hex: string; label: string }[] = [
+  { hex: "#64748b", label: "Slate" },
+  { hex: "#f97316", label: "Orange" },
+  { hex: "#ef4444", label: "Red" },
+  { hex: "#8b5cf6", label: "Violet" },
+  { hex: "#ec4899", label: "Pink" },
+  { hex: "#14b8a6", label: "Teal" },
+  { hex: "#eab308", label: "Amber" },
+  { hex: "#06b6d4", label: "Cyan" },
+];
+
+const QUICK_SUGGESTIONS: { labelKey: string; kind: EntityKind; color: string }[] = [
+  { labelKey: "entities.quick_bank", kind: "account", color: "#14b8a6" },
+  { labelKey: "entities.quick_card", kind: "account", color: "#8b5cf6" },
+  { labelKey: "entities.quick_savings", kind: "account", color: "#06b6d4" },
+  { labelKey: "entities.quick_family", kind: "person", color: "#f97316" },
+];
+
+function KindIcon({ kind, className = "w-3.5 h-3.5" }: { kind?: EntityKind; className?: string }) {
+  if (kind === "account") {
+    return (
+      <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          d="M3 10h18M5 10v8m4-8v8m6-8v8m4-8v8M2 18h20M12 3l9 5H3l9-5z"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.8"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path
+        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
 export default function EntityManager(props: EntityManagerProps) {
   const t = (key: string, params?: Record<string, string | number>) =>
     translate(props.locale ?? "es", key, params);
-  const [internalOpen, setInternalOpen] = useState(false);
-  const isOpen = props.externalOpen ?? internalOpen;
-  const close = () => {
-    setInternalOpen(false);
-    props.onExternalClose?.();
-  };
-  const entities = props.entities;
-  const [newName, setNewName] = useState("");
-  const [newColor, setNewColor] = useState("#6b7280");
+  const { isOpen } = props;
+
+  const [step, setStep] = useState<"list" | "form">("list");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editName, setEditName] = useState("");
-  const [editColor, setEditColor] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [name, setName] = useState("");
+  const [color, setColor] = useState(ENTITY_COLORS[0].hex);
+  const [kind, setKind] = useState<EntityKind>("person");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [error, setError] = useState("");
+  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
 
-  async function reload() {
-    try {
-      const res = await fetch(`/api/entities?registryId=${props.registryId}`);
-      if (res.ok) {
-        const data = (await res.json()) as Entity[];
-        props.onEntitiesChanged(data);
-        return;
-      }
-    } catch {
-      // ignore
-    }
-    props.onEntitiesChanged(null);
+  // Live ref so async reconciliations after rapid consecutive creates/edits
+  // never overwrite each other with a stale closure snapshot.
+  const entitiesRef = useRef(props.entities);
+  entitiesRef.current = props.entities;
+  const registryIdRef = useRef(props.registryId);
+  registryIdRef.current = props.registryId;
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  // Reset form state whenever the modal switches books or closes.
+  useEffect(() => {
+    setStep("list");
+    setEditingId(null);
+    setConfirmingDelete(false);
+    setError("");
+  }, [props.registryId]);
+
+  function closeModal() {
+    props.onClose();
+    setStep("list");
+    setEditingId(null);
+    setConfirmingDelete(false);
+    setError("");
   }
 
-  async function handleCreate() {
-    if (!newName.trim()) return;
-    if (props.isDemo) {
-      const created: Entity = { id: crypto.randomUUID(), name: newName.trim(), color: newColor };
-      props.onEntitiesChanged([...entities, created]);
-      setNewName("");
-      setNewColor("#6b7280");
-      return;
-    }
-    setLoading(true);
+  function markPending(id: string, active: boolean) {
+    setPendingIds((prev) => {
+      const next = new Set(prev);
+      if (active) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function openCreate(preset?: { name?: string; kind?: EntityKind; color?: string }) {
+    setEditingId(null);
+    setName(preset?.name ?? "");
+    setKind(preset?.kind ?? "person");
+    setColor(preset?.color ?? ENTITY_COLORS[1].hex);
+    setConfirmingDelete(false);
     setError("");
-    try {
-      const res = await fetch("/api/entities", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newName.trim(),
-          color: newColor,
-          registryId: props.registryId,
-        }),
-      });
-      if (res.ok) {
-        setNewName("");
-        setNewColor("#6b7280");
-        await reload();
+    setStep("form");
+    // Select preset text so users can refine e.g. "Banco" → "BBVA" immediately.
+    if (preset?.name) {
+      requestAnimationFrame(() => nameInputRef.current?.select());
+    }
+  }
+
+  function openEdit(entity: Entity) {
+    if (pendingIds.has(entity.id)) return;
+    setEditingId(entity.id);
+    setName(entity.name);
+    setKind(entity.kind ?? "person");
+    setColor(entity.color || ENTITY_COLORS[0].hex);
+    setConfirmingDelete(false);
+    setError("");
+    setStep("form");
+  }
+
+  function backToList() {
+    setStep("list");
+    setEditingId(null);
+    setConfirmingDelete(false);
+    setError("");
+  }
+
+  async function handleSave() {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    const rid = props.registryId;
+    const isEditing = editingId !== null;
+    setError("");
+
+    if (props.isDemo) {
+      if (isEditing) {
+        const id = editingId;
+        props.onEntitiesChanged(
+          entitiesRef.current.map((e) => (e.id === id ? { ...e, name: trimmed, color, kind } : e)),
+        );
       } else {
-        const data = await res.json();
-        setError(data.error || t("entities.create_error"));
+        const created: Entity = { id: crypto.randomUUID(), name: trimmed, color, kind };
+        props.onEntitiesChanged([...entitiesRef.current, created]);
       }
-    } catch {
-      setError(t("common.error_connection"));
-    }
-    setLoading(false);
-  }
-
-  async function handleUpdate() {
-    if (!editingId || !editName.trim()) return;
-    if (props.isDemo) {
-      const id = editingId;
-      const name = editName.trim();
-      props.onEntitiesChanged(
-        entities.map((entity) =>
-          entity.id === id ? { ...entity, name, color: editColor } : entity,
-        ),
-      );
-      setEditingId(null);
+      backToList();
       return;
     }
-    setLoading(true);
-    setError("");
+
+    if (!isEditing) {
+      // Optimistic create: append immediately and return to the list in 0 ms;
+      // reconcile the server UUID on response or roll back & reopen on error.
+      const tempId = `temp-${crypto.randomUUID()}`;
+      const optimistic: Entity = { id: tempId, name: trimmed, color, kind };
+      const draftKind = kind;
+      const draftColor = color;
+      markPending(tempId, true);
+      props.onEntitiesChanged([...entitiesRef.current, optimistic]);
+      backToList();
+
+      try {
+        const res = await fetch("/api/entities", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: trimmed,
+            color: draftColor,
+            kind: draftKind,
+            registryId: rid,
+          }),
+        });
+        if (rid !== registryIdRef.current) return;
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          props.onEntitiesChanged(entitiesRef.current.filter((e) => e.id !== tempId));
+          setEditingId(null);
+          setName(trimmed);
+          setColor(draftColor);
+          setKind(draftKind);
+          setError(data.error || t("entities.create_error"));
+          setStep("form");
+          props.onOpen();
+          return;
+        }
+        const created = (await res.json()) as Entity & { lastModified?: string | null };
+        const serverEntity: Entity = {
+          id: created.id,
+          name: created.name,
+          color: created.color,
+          ...(created.kind ? { kind: created.kind } : {}),
+        };
+        props.onEntitiesChanged(
+          entitiesRef.current.map((e) => (e.id === tempId ? serverEntity : e)),
+          created.lastModified,
+        );
+      } catch {
+        if (rid !== registryIdRef.current) return;
+        props.onEntitiesChanged(entitiesRef.current.filter((e) => e.id !== tempId));
+        setEditingId(null);
+        setName(trimmed);
+        setColor(draftColor);
+        setKind(draftKind);
+        setError(t("common.error_connection"));
+        setStep("form");
+        props.onOpen();
+      } finally {
+        markPending(tempId, false);
+      }
+      return;
+    }
+
+    // Optimistic update: apply immediately and return to the list in 0 ms.
+    const targetId = editingId;
+    const previous = entitiesRef.current.find((e) => e.id === targetId);
+    if (!previous) {
+      backToList();
+      return;
+    }
+    const updatedOptimistic: Entity = { id: targetId, name: trimmed, color, kind };
+    const draftKind = kind;
+    const draftColor = color;
+    props.onEntitiesChanged(
+      entitiesRef.current.map((e) => (e.id === targetId ? updatedOptimistic : e)),
+    );
+    backToList();
+
     try {
-      const res = await fetch(`/api/entities/${editingId}`, {
+      const res = await fetch(`/api/entities/${encodeURIComponent(targetId)}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: editName.trim(),
-          color: editColor,
+          name: trimmed,
+          color: draftColor,
+          kind: draftKind,
+          registryId: rid,
         }),
       });
-      if (res.ok) {
-        setEditingId(null);
-        await reload();
-      } else {
-        const data = await res.json();
+      if (rid !== registryIdRef.current) return;
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        props.onEntitiesChanged(entitiesRef.current.map((e) => (e.id === targetId ? previous : e)));
+        setEditingId(targetId);
+        setName(trimmed);
+        setColor(draftColor);
+        setKind(draftKind);
         setError(data.error || t("entities.update_error"));
+        setStep("form");
+        props.onOpen();
+        return;
       }
+      const saved = (await res.json()) as Entity & { lastModified?: string | null };
+      const serverEntity: Entity = {
+        id: saved.id,
+        name: saved.name,
+        color: saved.color,
+        ...(saved.kind ? { kind: saved.kind } : {}),
+      };
+      props.onEntitiesChanged(
+        entitiesRef.current.map((e) => (e.id === targetId ? serverEntity : e)),
+        saved.lastModified,
+      );
     } catch {
+      if (rid !== registryIdRef.current) return;
+      props.onEntitiesChanged(entitiesRef.current.map((e) => (e.id === targetId ? previous : e)));
+      setEditingId(targetId);
+      setName(trimmed);
+      setColor(draftColor);
+      setKind(draftKind);
       setError(t("common.error_connection"));
+      setStep("form");
+      props.onOpen();
     }
-    setLoading(false);
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm(t("entities.delete_confirm"))) return;
-    setLoading(true);
-    setError("");
+  async function handleConfirmDelete() {
+    if (!editingId) return;
+    const rid = props.registryId;
+    const targetId = editingId;
+    const index = entitiesRef.current.findIndex((e) => e.id === targetId);
+    if (index === -1) {
+      backToList();
+      return;
+    }
+    const removed = entitiesRef.current[index];
+
+    // Optimistic delete: remove immediately and return to the list in 0 ms;
+    // on 409 (active transactions) or error, restore at the original position
+    // and surface the explanation clearly inside the modal.
+    props.onEntitiesChanged(entitiesRef.current.filter((e) => e.id !== targetId));
+    backToList();
+
+    const restore = () => {
+      const current = [...entitiesRef.current];
+      if (!current.some((e) => e.id === removed.id)) {
+        current.splice(Math.min(index, current.length), 0, removed);
+        props.onEntitiesChanged(current);
+      }
+    };
+
     try {
-      const res = await fetch(`/api/entities/${id}`, { method: "DELETE" });
+      const res = await fetch(
+        `/api/entities/${encodeURIComponent(targetId)}?registryId=${encodeURIComponent(rid)}`,
+        { method: "DELETE" },
+      );
+      if (rid !== registryIdRef.current) return;
       if (res.status === 204) {
-        await reload();
-      } else {
-        const data = await res.json();
-        setError(data.error || t("entities.delete_error"));
+        const stamp = res.headers.get("X-Registry-Stamp");
+        if (stamp) {
+          props.onEntitiesChanged(entitiesRef.current, stamp);
+        }
+        return;
       }
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      restore();
+      setError(data.error || t("entities.delete_error"));
+      props.onOpen();
     } catch {
+      if (rid !== registryIdRef.current) return;
+      restore();
       setError(t("common.error_connection"));
+      props.onOpen();
     }
-    setLoading(false);
   }
 
-  function startEdit(entity: Entity) {
-    setEditingId(entity.id);
-    setEditName(entity.name);
-    setEditColor(entity.color);
+  const isEditing = editingId !== null;
+  const entities = props.entities;
+  const previewName =
+    name.trim() || (kind === "account" ? t("entities.quick_bank") : t("entities.kind_person"));
+
+  function kindLabel(entityKind?: EntityKind): string {
+    if (entityKind === "person") return t("entities.kind_person");
+    if (entityKind === "account") return t("entities.kind_account");
+    return t("entities.badge");
   }
 
-  const ENTITY_COLORS = [
-    "#6b7280",
-    "#f97316",
-    "#ef4444",
-    "#8b5cf6",
-    "#ec4899",
-    "#14b8a6",
-    "#eab308",
-    "#06b6d4",
-  ];
+  const listSubtitle = props.registryName
+    ? t("entities.subtitle_book", { book: props.registryName })
+    : t("entities.subtitle");
 
-  return (
-    <>
-      {!props.externalOpen && (
+  const modalTitle =
+    step === "list" ? (
+      t("entities.title")
+    ) : (
+      <span className="inline-flex items-center gap-2">
         <button
           type="button"
-          onClick={() => setInternalOpen(true)}
-          className="w-full flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-custom text-sm font-semibold text-white justify-center py-2.5 px-3"
+          onClick={backToList}
+          aria-label={t("entities.back")}
+          className="-ml-1.5 p-1 rounded-custom text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
         >
-          <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
-              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+              d="M15 19l-7-7 7-7"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="2"
             />
           </svg>
-          <span>{t("entities.title")}</span>
         </button>
-      )}
+        <span>{isEditing ? t("entities.edit_title") : t("entities.new_title")}</span>
+      </span>
+    );
 
-      {isOpen && (
-        <Modal
-          onClose={() => {
-            close();
-            setEditingId(null);
-          }}
-          closeLabel={t("common.close")}
-          title={t("entities.title")}
-          subtitle={t("entities.subtitle")}
-          footer={
-            <div className="ml-auto">
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  setEditingId(null);
-                }}
-                className="px-6 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
-              >
-                {t("common.close")}
-              </button>
-            </div>
-          }
+  const modalSubtitle =
+    step === "list"
+      ? listSubtitle
+      : isEditing
+        ? t("entities.edit_subtitle")
+        : t("entities.new_subtitle");
+
+  const footer =
+    step === "list" ? (
+      <>
+        <button
+          type="button"
+          onClick={closeModal}
+          className="px-4 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
         >
-          <div className="p-6 space-y-4 overflow-y-auto max-h-[60vh]">
-            {error && <p className="text-sm text-red-300">{error}</p>}
+          {t("common.close")}
+        </button>
+        <button
+          type="button"
+          onClick={() => openCreate()}
+          className="px-5 py-2 text-sm font-semibold bg-primary hover:bg-primary-light text-white rounded-custom transition-all shadow-lg active:scale-95 inline-flex items-center gap-1.5"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path d="M12 4v16m8-8H4" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
+          </svg>
+          <span>{t("entities.add")}</span>
+        </button>
+      </>
+    ) : confirmingDelete ? (
+      <div className="w-full flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <span className="text-sm font-medium text-red-300">
+          {t("entities.delete_confirm_name", { name: name.trim() || previewName })}
+        </span>
+        <div className="flex items-center justify-end gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setConfirmingDelete(false)}
+            className="px-4 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+          >
+            {t("common.cancel")}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleConfirmDelete()}
+            className="px-4 py-2 text-sm font-semibold bg-red-600 hover:bg-red-500 text-white rounded-custom transition-all active:scale-95"
+          >
+            {t("entities.delete_confirm_yes")}
+          </button>
+        </div>
+      </div>
+    ) : (
+      <>
+        <div>
+          {isEditing && !props.isDemo && (
+            <button
+              type="button"
+              onClick={() => setConfirmingDelete(true)}
+              className="px-3 py-2 text-sm font-semibold text-red-400 hover:text-red-300 transition-colors"
+            >
+              {t("common.delete")}
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={backToList}
+            className="px-4 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+          >
+            {t("common.cancel")}
+          </button>
+          <button
+            type="button"
+            disabled={!name.trim()}
+            onClick={() => void handleSave()}
+            className="px-6 py-2 text-sm font-semibold bg-primary hover:bg-primary-light text-white rounded-custom transition-all shadow-lg active:scale-95 disabled:opacity-50"
+          >
+            {t("common.save")}
+          </button>
+        </div>
+      </>
+    );
 
-            <div className="flex gap-2">
-              <input
-                className="flex-1 px-2 py-1 bg-transparent border border-border-field rounded text-white text-sm focus:ring-primary-text focus:border-primary-text"
-                type="text"
-                placeholder={t("entities.name_placeholder")}
-                value={newName}
-                onInput={(e) => setNewName(e.currentTarget.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleCreate();
-                  }
-                }}
-              />
-              <div className="flex items-center gap-1">
-                {ENTITY_COLORS.slice(0, 4).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setNewColor(c)}
-                    aria-label={c}
-                    aria-pressed={newColor === c}
-                    className={`w-6 h-6 rounded-full border-2 ${
-                      newColor === c ? "border-white" : "border-transparent"
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={handleCreate}
-                disabled={loading || !newName.trim()}
-                className="px-4 py-2 bg-primary hover:bg-primary-light text-white text-sm font-semibold rounded-custom transition-all active:scale-95 disabled:opacity-50"
-              >
-                +
-              </button>
+  if (!isOpen) return null;
+
+  return (
+    <Modal
+      onClose={closeModal}
+      closeLabel={t("common.close")}
+      title={modalTitle}
+      subtitle={modalSubtitle}
+      widthClass="max-w-lg"
+      closeOnBackdrop={step === "list"}
+      footer={footer}
+    >
+      {step === "list" ? (
+        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto max-h-[65vh]">
+          {error && (
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-custom"
+            >
+              {error}
             </div>
+          )}
 
-            {entities.length === 0 ? (
-              <p className="text-sm text-zinc-400 text-center py-4">{t("entities.empty")}</p>
-            ) : (
-              <div className="space-y-2">
-                {entities.map((entity) => (
-                  <div
-                    key={entity.id}
-                    className="flex items-center gap-3 px-3 py-2 bg-background border border-border-custom rounded-custom"
+          {entities.length === 0 ? (
+            <div className="py-4 text-center space-y-4">
+              <div className="w-12 h-12 mx-auto rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.8"
+                  />
+                </svg>
+              </div>
+              <div className="space-y-1.5 max-w-sm mx-auto">
+                <p className="text-sm font-semibold text-white">{t("entities.empty_title")}</p>
+                <p className="text-xs text-zinc-400 leading-relaxed">{t("entities.empty_desc")}</p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                {QUICK_SUGGESTIONS.map((s) => (
+                  <button
+                    key={s.labelKey}
+                    type="button"
+                    onClick={() =>
+                      openCreate({ name: t(s.labelKey), kind: s.kind, color: s.color })
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-200 bg-background hover:bg-white/5 border border-border-custom hover:border-white/20 rounded-full transition-colors"
                   >
-                    {editingId === entity.id ? (
-                      <>
-                        <div className="flex items-center gap-1">
-                          {ENTITY_COLORS.slice(0, 4).map((c) => (
-                            <button
-                              key={c}
-                              type="button"
-                              onClick={() => setEditColor(c)}
-                              aria-label={c}
-                              aria-pressed={editColor === c}
-                              className={`w-5 h-5 rounded-full border-2 ${
-                                editColor === c ? "border-white" : "border-transparent"
-                              }`}
-                              style={{ backgroundColor: c }}
-                            />
-                          ))}
-                        </div>
-                        <input
-                          className="flex-1 px-2 py-1 bg-transparent border border-border-field rounded text-white text-sm focus:ring-primary-text focus:border-primary-text"
-                          type="text"
-                          value={editName}
-                          onInput={(e) => setEditName(e.currentTarget.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") handleUpdate();
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={handleUpdate}
-                          className="text-xs font-semibold text-primary-text hover:text-white"
-                        >
-                          {t("common.save")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                          className="text-xs text-zinc-400 hover:text-white"
-                        >
-                          {t("common.cancel")}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <div
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                          style={{ backgroundColor: `${entity.color}30`, color: "#fff" }}
-                        >
-                          {initials(entity.name)}
-                        </div>
-                        <span className="flex-1 text-sm font-medium text-white">{entity.name}</span>
-                        <span className="text-xs px-2 py-0.5 rounded bg-white/10 text-zinc-300">
-                          {t("entities.badge")}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => startEdit(entity)}
-                          aria-label={t("sidebar.rename")}
-                          className="text-zinc-400 hover:text-white transition-colors"
-                        >
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth="2"
-                            />
-                          </svg>
-                        </button>
-                        {!props.isDemo && (
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(entity.id)}
-                            aria-label={t("common.delete")}
-                            className="text-zinc-400 hover:text-red-400 transition-colors"
-                          >
-                            <svg
-                              className="w-4 h-4"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <path
-                                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth="2"
-                              />
-                            </svg>
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: s.color }}
+                    />
+                    <span>+ {t(s.labelKey)}</span>
+                  </button>
                 ))}
               </div>
-            )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {entities.map((entity) => {
+                const isPending = pendingIds.has(entity.id);
+                return (
+                  <button
+                    key={entity.id}
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => openEdit(entity)}
+                    className="w-full flex items-center gap-3.5 px-3.5 py-3 bg-background hover:bg-white/[0.04] border border-border-custom hover:border-white/20 rounded-custom transition-all text-left group disabled:opacity-65"
+                  >
+                    <div
+                      className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white border"
+                      style={{
+                        backgroundColor: `${entity.color}30`,
+                        borderColor: `${entity.color}99`,
+                      }}
+                    >
+                      {initials(entity.name)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-white truncate">{entity.name}</p>
+                      <p className="text-xs text-zinc-400 inline-flex items-center gap-1.5 mt-0.5">
+                        <KindIcon kind={entity.kind} className="w-3.5 h-3.5 shrink-0" />
+                        <span>{isPending ? t("common.saving") : kindLabel(entity.kind)}</span>
+                      </p>
+                    </div>
+                    <svg
+                      className="w-4 h-4 text-zinc-500 group-hover:text-zinc-200 group-hover:translate-x-0.5 transition-all shrink-0"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        d="M9 5l7 7-7 7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                      />
+                    </svg>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSave();
+          }}
+          className="p-4 sm:p-6 space-y-5 overflow-y-auto max-h-[70vh]"
+        >
+          {error && (
+            <div
+              role="alert"
+              className="px-3.5 py-2.5 text-sm text-red-300 bg-red-500/10 border border-red-500/30 rounded-custom"
+            >
+              {error}
+            </div>
+          )}
+
+          {/* Live preview matching the list & participant avatar style */}
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium uppercase tracking-wider text-zinc-400">
+              {t("entities.preview")}
+            </span>
+            <div className="flex items-center gap-3.5 px-3.5 py-3 bg-background border border-border-custom rounded-custom">
+              <div
+                className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white border transition-colors"
+                style={{
+                  backgroundColor: `${color}30`,
+                  borderColor: `${color}99`,
+                }}
+              >
+                {initials(previewName)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p
+                  className={`text-sm font-semibold truncate ${
+                    name.trim() ? "text-white" : "text-zinc-500"
+                  }`}
+                >
+                  {previewName}
+                </p>
+                <p className="text-xs text-zinc-400 inline-flex items-center gap-1.5 mt-0.5">
+                  <KindIcon kind={kind} className="w-3.5 h-3.5 shrink-0" />
+                  <span>{kindLabel(kind)}</span>
+                </p>
+              </div>
+            </div>
           </div>
-        </Modal>
+
+          {/* Kind segmented toggle — sibling of TransactionModal's split mode */}
+          <div className="space-y-2">
+            <span className="block text-sm font-medium text-zinc-300">
+              {t("entities.kind_label")}
+            </span>
+            <div
+              role="radiogroup"
+              aria-label={t("entities.kind_label")}
+              className="grid grid-cols-2 p-1 bg-background border border-border-custom rounded-custom gap-1"
+            >
+              {(["person", "account"] as const).map((option) => {
+                const active = kind === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setKind(option)}
+                    className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-xs sm:text-sm font-semibold rounded-custom transition-colors ${
+                      active
+                        ? "bg-primary text-white shadow-sm"
+                        : "text-zinc-400 hover:text-white hover:bg-white/5"
+                    }`}
+                  >
+                    <KindIcon kind={option} className="w-4 h-4 shrink-0" />
+                    <span>
+                      {option === "person" ? t("entities.kind_person") : t("entities.kind_account")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-zinc-400">
+              {kind === "person" ? t("entities.kind_person_hint") : t("entities.kind_account_hint")}
+            </p>
+          </div>
+
+          {/* Name field — matches TransactionModal input style */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-zinc-300" htmlFor="entity-name">
+              {t("entities.name_label")}
+            </label>
+            <input
+              ref={nameInputRef}
+              id="entity-name"
+              type="text"
+              autoFocus
+              value={name}
+              onInput={(e) => setName(e.currentTarget.value)}
+              placeholder={
+                kind === "person"
+                  ? t("entities.name_placeholder_person")
+                  : t("entities.name_placeholder_account")
+              }
+              className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-white placeholder-zinc-500 focus:ring-primary-text focus:border-primary-text"
+            />
+          </div>
+
+          {/* Full 8-color picker */}
+          <div className="space-y-2">
+            <span className="block text-sm font-medium text-zinc-300">
+              {t("entities.color_label")}
+            </span>
+            <div className="grid grid-cols-8 gap-2 justify-items-center">
+              {ENTITY_COLORS.map((swatch) => {
+                const selected = color.toLowerCase() === swatch.hex.toLowerCase();
+                return (
+                  <button
+                    key={swatch.hex}
+                    type="button"
+                    onClick={() => setColor(swatch.hex)}
+                    aria-label={swatch.label}
+                    aria-pressed={selected}
+                    className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 ${
+                      selected
+                        ? "ring-2 ring-white ring-offset-2 ring-offset-surface scale-105"
+                        : "opacity-80 hover:opacity-100"
+                    }`}
+                    style={{ backgroundColor: swatch.hex }}
+                  >
+                    {selected && (
+                      <svg
+                        className="w-4 h-4 text-white drop-shadow"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          d="M5 13l4 4L19 7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="3"
+                        />
+                      </svg>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </form>
       )}
-    </>
+    </Modal>
   );
 }

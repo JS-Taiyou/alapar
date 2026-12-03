@@ -9,6 +9,7 @@ import {
 } from "./entitlements";
 import type {
   Entity,
+  EntityKind,
   Exercise,
   Participant,
   Registry,
@@ -1076,6 +1077,15 @@ export async function batchCloneTransactions(
   return cloned;
 }
 
+export function normalizeEntityKind(value: unknown): EntityKind | undefined {
+  return value === "person" || value === "account" ? value : undefined;
+}
+
+function rowStamp(row: Record<string, unknown> | undefined): string | null {
+  const lm = row?.last_modified;
+  return lm ? new Date(lm as string).toISOString() : null;
+}
+
 export async function getEntities(registryId: string, userId: string): Promise<Entity[]> {
   // Membership-scoped: non-members see an empty list, same as "no entities".
   const result = await query(
@@ -1090,11 +1100,15 @@ export async function getEntities(registryId: string, userId: string): Promise<E
   const raw = result.rows[0].entities_json;
   if (!raw) return [];
   const parsed = typeof raw === "string" ? JSON.parse(raw) : (raw as unknown[]);
-  return parsed.map((e: Record<string, unknown>) => ({
-    id: e.id as string,
-    name: e.name as string,
-    color: e.color as string,
-  }));
+  return parsed.map((e: Record<string, unknown>) => {
+    const kind = normalizeEntityKind(e.kind);
+    return {
+      id: e.id as string,
+      name: e.name as string,
+      color: e.color as string,
+      ...(kind ? { kind } : {}),
+    };
+  });
 }
 
 export async function createEntity(
@@ -1102,12 +1116,15 @@ export async function createEntity(
   name: string,
   color: string | undefined,
   userId: string,
-): Promise<Entity | null> {
+  kind?: EntityKind,
+): Promise<{ entity: Entity; lastModified: string | null } | null> {
   const entities = await getEntities(registryId, userId);
+  const normalizedKind = normalizeEntityKind(kind);
   const entity: Entity = {
     id: crypto.randomUUID(),
     name,
-    color: color ?? "#6b7280",
+    color: color ?? "#64748b",
+    ...(normalizedKind ? { kind: normalizedKind } : {}),
   };
   entities.push(entity);
   const result = await query(
@@ -1115,11 +1132,12 @@ export async function createEntity(
      AND EXISTS (
        SELECT 1 FROM registry_members rm
        WHERE rm.registry_id = registries.id AND rm.user_id = $3
-     )`,
+     )
+     RETURNING last_modified`,
     [JSON.stringify(entities), registryId, userId],
   );
   if ((result.rowCount ?? 0) === 0) return null;
-  return entity;
+  return { entity, lastModified: rowStamp(result.rows[0]) };
 }
 
 export async function updateEntity(
@@ -1128,32 +1146,36 @@ export async function updateEntity(
   name: string,
   color: string | undefined,
   userId: string,
-): Promise<Entity | undefined> {
+  kind?: EntityKind,
+): Promise<{ entity: Entity; lastModified: string | null } | undefined> {
   const entities = await getEntities(registryId, userId);
   const idx = entities.findIndex((e) => e.id === entityId);
   if (idx === -1) return undefined;
+  const normalizedKind = normalizeEntityKind(kind) ?? entities[idx].kind;
   entities[idx] = {
-    ...entities[idx],
+    id: entities[idx].id,
     name,
     color: color ?? entities[idx].color,
+    ...(normalizedKind ? { kind: normalizedKind } : {}),
   };
   const result = await query(
     `UPDATE registries SET entities_json = $1, last_modified = NOW() WHERE id = $2
      AND EXISTS (
        SELECT 1 FROM registry_members rm
        WHERE rm.registry_id = registries.id AND rm.user_id = $3
-     )`,
+     )
+     RETURNING last_modified`,
     [JSON.stringify(entities), registryId, userId],
   );
   if ((result.rowCount ?? 0) === 0) return undefined;
-  return entities[idx];
+  return { entity: entities[idx], lastModified: rowStamp(result.rows[0]) };
 }
 
 export async function deleteEntity(
   registryId: string,
   entityId: string,
   userId: string,
-): Promise<boolean> {
+): Promise<{ deleted: boolean; lastModified: string | null }> {
   // Reference check via JSONB containment (backed by the
   // idx_transactions_split_json GIN index): the entity is in use if it paid
   // any active transaction or appears as a split participant in one. Unlike
@@ -1170,21 +1192,25 @@ export async function deleteEntity(
      )`,
     [registryId, entityId],
   );
-  if (txCheck.rows.length > 0) return false;
+  if (txCheck.rows.length > 0) return { deleted: false, lastModified: null };
 
   const entities = await getEntities(registryId, userId);
   const idx = entities.findIndex((e) => e.id === entityId);
-  if (idx === -1) return false;
+  if (idx === -1) return { deleted: false, lastModified: null };
   entities.splice(idx, 1);
   const result = await query(
     `UPDATE registries SET entities_json = $1, last_modified = NOW() WHERE id = $2
      AND EXISTS (
        SELECT 1 FROM registry_members rm
        WHERE rm.registry_id = registries.id AND rm.user_id = $3
-     )`,
+     )
+     RETURNING last_modified`,
     [JSON.stringify(entities), registryId, userId],
   );
-  return (result.rowCount ?? 0) > 0;
+  return {
+    deleted: (result.rowCount ?? 0) > 0,
+    lastModified: rowStamp(result.rows[0]),
+  };
 }
 
 export async function getRegistryMemberCount(
