@@ -5,13 +5,20 @@
 --
 -- Semantics replicate calculateFullPairwiseBalances + createTransaction:
 --   • Pairwise: for each pair (a,b), net = owed(a→b) − owed(b→a);
---     |net| < $0.01 → skip; the debtor pays the creditor via an ajuste.
---   • Ajuste: type='ajuste', userPaid = creditor, split 100% to creditor,
+--     |net| < $0.01 → skip; the debtor owes the creditor, and the new period
+--     opens with an ajuste for it.
+--   • Ajuste: type='ajuste', userPaid = creditor, split 100% to the DEBTOR,
 --     description "Pendiente de {debtor} a favor de {creditor}".
---   • Balance deltas: creditor +amount only (computeDeltas skips the
---     second entry when recipient === userPaid, so debtor gets no delta —
---     the debtor's fresh start is $0 because old deltas are archived).
+--   • Balance deltas, like any payment: creditor +amount, debtor −amount.
 --   • Registry stamp touched ONCE.
+--
+-- The split has to point at the debtor. A payment or ajuste credits whoever
+-- paid (the creditor here) and debits the first split entry, so that entry is
+-- the only place the debtor exists. An earlier version of this function split
+-- to the creditor and wrote the creditor's delta alone, which left the debtor
+-- starting the period at $0, the creditor with a total the per-person
+-- breakdown could not attribute to anyone, and nothing for the next cut to
+-- carry — it reads (creditor, debtor) edges, and there were none.
 --
 -- The pairwise debt between creditor A and debtor B is derived from
 -- transaction_balances: for each archived transaction where A has a
@@ -114,8 +121,8 @@ BEGIN
     FROM _pairwise
     GROUP BY LEAST(creditor_id, debtor_id), GREATEST(creditor_id, debtor_id)
     HAVING ABS(SUM(
-      CASE WHEN creditor_id = LEAST(creditor_id, debtor_id)
-           THEN owed ELSE -owed END
+        CASE WHEN creditor_id = LEAST(creditor_id, debtor_id)
+             THEN owed ELSE -owed END
     )) >= 0.01
   ),
   debts AS (
@@ -125,6 +132,18 @@ BEGIN
       ABS(pn.net_lo_hi) AS debt_amount
     FROM pair_net pn
   ),
+  participant_names AS (
+    -- Members and third parties of this book, for the ajuste's description.
+    SELECT m.user_id::text AS id, u.name
+    FROM registry_members m
+    JOIN users u ON u.id = m.user_id
+    WHERE m.registry_id = p_registry_id
+    UNION ALL
+    SELECT entity->>'id', entity->>'name'
+    FROM registries r,
+         jsonb_array_elements(COALESCE(r.entities_json, '[]'::jsonb)) AS entity
+    WHERE r.id = p_registry_id
+  ),
   new_ajustes AS (
     INSERT INTO transactions (
       registry_id, description, amount, original_amount, type,
@@ -133,7 +152,8 @@ BEGIN
     )
     SELECT
       p_registry_id,
-      'Ajuste de balance — corte',
+      'Pendiente de ' || COALESCE(dn.name, d.debtor_id::text)
+        || ' a favor de ' || COALESCE(cn.name, d.creditor_id::text),
       d.debt_amount,
       d.debt_amount,
       'ajuste',
@@ -142,7 +162,7 @@ BEGIN
       'Ajuste de balance pendiente del ejercicio anterior',
       jsonb_build_object('splits', jsonb_build_array(
         jsonb_build_object(
-          'userId', d.creditor_id,
+          'userId', d.debtor_id,
           'percentage', 100,
           'amount', d.debt_amount
         )
@@ -150,12 +170,20 @@ BEGIN
       p_user_id,
       d.creditor_id
     FROM debts d
-    RETURNING id, user_paid, original_amount
+    LEFT JOIN participant_names dn ON dn.id = d.debtor_id::text
+    LEFT JOIN participant_names cn ON cn.id = d.creditor_id::text
+    RETURNING id, user_paid, original_amount, split_json
   ),
-  creditor_deltas AS (
+  ajuste_deltas AS (
+    -- What computeDeltas writes for a payment: payer +amount, recipient −amount.
     INSERT INTO transaction_balances (transaction_id, user_id, amount)
-    SELECT na.id, na.user_paid, na.original_amount
+    SELECT na.id, d.user_id, d.amount
     FROM new_ajustes na
+    CROSS JOIN LATERAL (
+      VALUES
+        (na.user_paid, na.original_amount),
+        ((na.split_json->'splits'->0->>'userId')::uuid, -na.original_amount)
+    ) AS d(user_id, amount)
   )
   SELECT COUNT(*) INTO v_adjustments FROM new_ajustes;
 
