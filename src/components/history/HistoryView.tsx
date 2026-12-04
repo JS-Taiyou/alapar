@@ -88,7 +88,7 @@ export default function HistoryView(props: HistoryViewProps) {
     (lockedCount === null || lockedCount === 0);
 
   return (
-    <main className="flex-1 overflow-y-auto custom-scrollbar">
+    <main className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
       <div className="max-w-2xl mx-auto px-4 py-8">
         <header className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-4">

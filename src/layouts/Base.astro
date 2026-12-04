@@ -6,13 +6,25 @@ interface Props {
   title?: string;
   /** Disable Astro's ClientRouter on shells that manage History API directly. */
   transitions?: boolean;
+  /**
+   * App-shell pages (dashboard, demo): the page is a fixed frame the size of
+   * the viewport, and only the views inside it scroll.
+   *
+   * The frame is sized with percentages, never `100vh`. On phones `vh` is
+   * taller than what is actually visible — by the URL bar's height in a
+   * browser, and by a system bar's in an installed PWA — so a `100vh` page
+   * could scroll as a document. Reaching the end of the transaction list and
+   * keeping the finger moving handed the scroll to the document, which slid
+   * up and took the balance header with it.
+   */
+  frame?: boolean;
 }
 
-const { title = "A la par", transitions = true } = Astro.props;
+const { title = "A la par", transitions = true, frame = false } = Astro.props;
 ---
 
 <!doctype html>
-<html data-theme="dark">
+<html data-theme="dark" class={frame ? "h-full" : undefined}>
   <head>
     {transitions && <ClientRouter />}
     <meta charset="utf-8" />
@@ -38,7 +50,7 @@ const { title = "A la par", transitions = true } = Astro.props;
     />
     <title>{title}</title>
   </head>
-  <body class="font-sans bg-background text-slate-100 min-h-screen">
+  <body class={`font-sans bg-background text-slate-100 ${frame ? "h-full overflow-hidden" : "min-h-screen"}`}>
     <slot />
     <script is:inline src="/sw-register.js"></script>
   </body>

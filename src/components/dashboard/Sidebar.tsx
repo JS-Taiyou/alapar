@@ -44,9 +44,9 @@ interface SidebarProps {
   isDemo?: boolean;
   /**
    * Hands the owner a function that opens the mobile drawer, so it can render
-   * the trigger itself (`MobileMenuButton`) — the demo header puts it beside
-   * the balance. The owner sets `floatingTrigger` for as long as it has no
-   * header to host the trigger, so the floating button still shows there.
+   * the trigger itself (`MobileMenuButton`) inside its header. The owner sets
+   * `floatingTrigger` for as long as it has no header to host the trigger, so
+   * the floating button still shows there.
    */
   onMobileMenu?: (open: () => void) => void;
   floatingTrigger?: boolean;

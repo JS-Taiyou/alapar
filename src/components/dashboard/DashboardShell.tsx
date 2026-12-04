@@ -612,8 +612,6 @@ export default function DashboardShell(props: DashboardShellProps) {
   const openMobileMenu = useRef<(() => void) | null>(null);
   const isStandalone = useIsStandalone();
 
-  const menuInHeader = props.isDemo === true && hasMultipleParticipants;
-
   const balance = (
     <BalanceBreakdown
       balance={state.balance}
@@ -623,10 +621,54 @@ export default function DashboardShell(props: DashboardShellProps) {
     />
   );
 
+  const menuButton = (
+    <MobileMenuButton
+      inHeader
+      label={t(props.locale, "sidebar.menu")}
+      hidden={isStandalone}
+      onClick={() => openMobileMenu.current?.()}
+    />
+  );
+
+  const headerLink = props.isDemo ? (
+    <a
+      href="/"
+      className="p-3 bg-white/10 hover:bg-white/15 border border-white/15 transition-colors rounded-custom text-gray-300"
+      title={t(props.locale, "shell.home_title")}
+      aria-label={t(props.locale, "shell.home_title")}
+    >
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+        />
+      </svg>
+    </a>
+  ) : (
+    <a
+      href="/dashboard/history"
+      onClick={handleOpenHistory}
+      className="p-3 bg-white/10 hover:bg-white/15 border border-white/15 transition-colors rounded-custom text-gray-300"
+      title={t(props.locale, "shell.history_title")}
+      aria-label={t(props.locale, "shell.history_title")}
+    >
+      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+        />
+      </svg>
+    </a>
+  );
+
   const isActiveView = view.kind === "active";
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-full overflow-hidden">
       <Sidebar
         registries={props.registries}
         activeRegistryId={state.registryId}
@@ -642,8 +684,10 @@ export default function DashboardShell(props: DashboardShellProps) {
         initialCollapsed={props.initialCollapsed}
         locale={props.locale}
         showUpgrade={props.showUpgrade}
-        onMobileMenu={props.isDemo ? (open) => (openMobileMenu.current = open) : undefined}
-        floatingTrigger={!menuInHeader}
+        onMobileMenu={(open) => (openMobileMenu.current = open)}
+        // Any header can host the menu button. A one-member book has none, so
+        // only there does the button float over the list.
+        floatingTrigger={!hasMultipleParticipants}
         isDemo={props.isDemo}
         onRegistrySwitch={switchRegistry}
         onEntitiesChanged={handleEntitiesChanged}
@@ -658,82 +702,44 @@ export default function DashboardShell(props: DashboardShellProps) {
             <DashboardSkeleton />
           ) : (
             <>
-              {hasMultipleParticipants && (
-                <header className="p-4 sm:p-6 bg-[#0a0a0a] border-b border-white/10 flex justify-between items-center gap-2">
-                  {menuInHeader ? (
+              {hasMultipleParticipants &&
+                (props.isDemo ? (
+                  <header className="p-4 sm:p-6 bg-[#0a0a0a] border-b border-white/10 flex justify-between items-center gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <MobileMenuButton
-                        inHeader
-                        label={t(props.locale, "sidebar.menu")}
-                        hidden={isStandalone}
-                        onClick={() => openMobileMenu.current?.()}
-                      />
+                      {menuButton}
                       {balance}
                     </div>
-                  ) : (
-                    balance
-                  )}
-                  <div className="flex flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-4 shrink-0">
-                    <div className="flex items-center gap-2 sm:gap-4">
-                      <RecurringSpawn
-                        candidates={state.spawnCandidates}
+                    {headerLink}
+                  </header>
+                ) : (
+                  /* Phones: the actions get a toolbar row of their own, above
+                     the balance. Beside it, the menu button left a 360px
+                     phone's balance too little room to show a typical amount;
+                     under the toolbar the balance has the whole width. From
+                     sm up it is one row again, the balance on the left. */
+                  <header className="px-4 pt-2 pb-3 sm:p-6 bg-[#0a0a0a] border-b border-white/10 flex flex-col gap-1 sm:flex-row sm:justify-between sm:items-center sm:gap-2">
+                    <div className="flex items-center gap-2 sm:order-2 sm:shrink-0 sm:gap-4">
+                      {menuButton}
+                      {/* `ml-auto` keeps the actions at the right when the
+                          menu button is absent (installed PWA). */}
+                      <div className="ml-auto flex items-center gap-2 sm:ml-0 sm:gap-4">
+                        <RecurringSpawn
+                          candidates={state.spawnCandidates}
+                          registryId={state.registryId}
+                          locale={props.locale}
+                        />
+                        {headerLink}
+                      </div>
+                      <CortarButton
+                        hasTransactions={state.transactions.length > 0}
                         registryId={state.registryId}
                         locale={props.locale}
+                        isDemo={props.isDemo}
                       />
-                      {props.isDemo ? (
-                        <a
-                          href="/"
-                          className="p-3 bg-white/10 hover:bg-white/15 border border-white/15 transition-colors rounded-custom text-gray-300"
-                          title={t(props.locale, "shell.home_title")}
-                          aria-label={t(props.locale, "shell.home_title")}
-                        >
-                          <svg
-                            className="w-6 h-6"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth="2"
-                            />
-                          </svg>
-                        </a>
-                      ) : (
-                        <a
-                          href="/dashboard/history"
-                          onClick={handleOpenHistory}
-                          className="p-3 bg-white/10 hover:bg-white/15 border border-white/15 transition-colors rounded-custom text-gray-300"
-                          title={t(props.locale, "shell.history_title")}
-                          aria-label={t(props.locale, "shell.history_title")}
-                        >
-                          <svg
-                            className="w-6 h-6"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth="2"
-                            />
-                          </svg>
-                        </a>
-                      )}
                     </div>
-                    <CortarButton
-                      hasTransactions={state.transactions.length > 0}
-                      registryId={state.registryId}
-                      locale={props.locale}
-                      isDemo={props.isDemo}
-                    />
-                  </div>
-                </header>
-              )}
+                    <div className="min-w-0 sm:order-1">{balance}</div>
+                  </header>
+                ))}
               <TransactionList
                 state={state}
                 dispatch={dispatch}

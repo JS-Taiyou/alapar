@@ -562,7 +562,7 @@ export default function TransactionList(props: TransactionListProps) {
           and cards peeked through that strip. The first row carries the
           padding instead. */}
       <main
-        className="flex-1 overflow-y-auto custom-scrollbar px-2 pb-2 sm:p-6 space-y-4 relative"
+        className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar px-2 pb-3 sm:p-6 space-y-4 relative"
         data-tour="transaction-list"
       >
         <div className="flex justify-between items-center mb-2 pt-2 sm:pt-0">
@@ -747,10 +747,14 @@ export default function TransactionList(props: TransactionListProps) {
             </div>
           ))
         )}
-        {/* Room to scroll the last card clear of the FABs: they stand 172px
-            tall from the bottom edge, and this leaves the card's bottom edge
-            28px above them. Phones have no FABs (the bar above), only air. */}
-        <div className="h-12 sm:h-40" />
+        {/* Room to scroll the last card clear of what floats over the list's
+            bottom edge. From sm up those are the FABs: they stand 172px tall
+            from the bottom edge, and this leaves the card's bottom edge 28px
+            above them. On phones only the demo's tour button floats there
+            (bottom-right, 88px tall from the edge), so only the demo keeps
+            room; the app's phone header now carries the menu button, which
+            used to float here. */}
+        <div className={`${props.isDemo ? "h-28" : ""} sm:h-40`} />
       </main>
 
       <div className="hidden sm:flex fixed bottom-8 right-8 z-50 flex-col gap-3">
