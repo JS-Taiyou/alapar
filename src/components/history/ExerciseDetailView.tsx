@@ -4,6 +4,7 @@ import { formatDate, formatTime, t as translate, type Locale } from "../../lib/i
 import type { SerializedExercise, SerializedTransaction } from "../../lib/cache";
 import type { Participant } from "../../lib/types";
 import { ExerciseDetailSkeleton } from "../ui/Skeleton";
+import { AmountBlock, EdgeLabel, PaidByMeta } from "../ui/TransactionCardParts";
 
 export interface ExerciseDetailData {
   exercise: SerializedExercise;
@@ -113,6 +114,10 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
           </div>
         </header>
 
+        {/* Same cards as the active book's list (see TransactionCardParts):
+            neutral surface, kind and instalment labels on the edges. A closed
+            cut is read-only, so a description that truncates repeats itself in
+            `title` — there is no editor to open for the full text. */}
         <div className="space-y-4">
           {transactions.map((tx) => {
             const paidByUser = participantMap.get(tx.userPaid) ?? null;
@@ -121,22 +126,27 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
               : undefined;
 
             if (tx.type === "pago" || tx.type === "ajuste") {
+              const isPayment = tx.type === "pago";
               const isPayer = tx.userPaid === currentUserId;
               const recipientSplit = tx.splitJson.splits[0];
               const recipientUser = recipientSplit
                 ? (participantMap.get(recipientSplit.userId) ?? null)
                 : null;
-              const formattedAmount = formatMoney(tx.originalAmount);
-              const badgeBg =
-                tx.type === "pago"
-                  ? "bg-indigo-500/20 text-indigo-300 border-l-indigo-500"
-                  : "bg-amber-500/20 text-amber-300 border-l-amber-500";
-              const badgeText =
-                tx.type === "pago" ? t("tx.badge_payment") : t("tx.badge_adjustment");
-              const amountColor = tx.type === "pago" ? "text-indigo-400" : "text-amber-400";
+              const amountColor = isPayment ? "text-indigo-400" : "text-amber-400";
+              // An ajuste's recipient is the debtor. Cuts made while
+              // perform_corte split to the creditor left no debtor — the
+              // recipient is the payer — and there is nobody to name.
+              const debtor =
+                recipientUser && recipientUser.id !== tx.userPaid ? recipientUser : null;
 
               let label = "";
-              if (isPayer && recipientUser) {
+              if (!isPayment) {
+                if (isPayer && debtor) {
+                  label = t("tx.adjustment_owed_by", { name: debtor.name });
+                } else if (!isPayer && paidByUser) {
+                  label = t("tx.adjustment_owed_to", { name: paidByUser.name });
+                }
+              } else if (isPayer && recipientUser) {
                 label = t("tx.paid_to", { name: recipientUser.name });
               } else if (!isPayer && paidByUser) {
                 label = t("tx.received_from", { name: paidByUser.name });
@@ -145,14 +155,19 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
               return (
                 <div
                   key={tx.id}
-                  className={`bg-card p-5 rounded-custom border-l-4 ${badgeBg} border border-white/5 flex justify-between items-center`}
+                  className={`relative w-full bg-card p-4 sm:p-5 rounded-custom border-l-4 border border-white/5 flex justify-between items-center gap-3 ${
+                    isPayment ? "border-l-indigo-500" : "border-l-amber-500"
+                  }`}
                 >
-                  <div className="flex flex-col">
-                    <span className="text-lg font-semibold text-white flex items-center gap-2">
+                  <EdgeLabel edge="top" tone={isPayment ? "indigo" : "amber"}>
+                    {isPayment ? t("tx.badge_payment") : t("tx.badge_adjustment")}
+                  </EdgeLabel>
+                  <div className="flex flex-col min-w-0">
+                    <span
+                      className="text-base sm:text-lg font-semibold text-white truncate"
+                      title={tx.description}
+                    >
                       {tx.description}
-                      <span className={`text-xs font-medium px-2 py-0.5 rounded ${badgeBg}`}>
-                        {badgeText}
-                      </span>
                     </span>
                     <span className="text-sm text-zinc-400">
                       {formatDate(tx.createdAt, locale)} &bull; {formatTime(tx.createdAt, locale)}
@@ -173,11 +188,9 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
                       )}
                     </span>
                   </div>
-                  <div className="text-right flex flex-col items-end">
-                    <span className={`text-xl font-bold ${amountColor}`}>
-                      {isPayer ? "+" : "-"}${formattedAmount}
-                    </span>
-                  </div>
+                  <AmountBlock tone={amountColor}>
+                    {isPayer ? "+" : "-"}${formatMoney(tx.originalAmount)}
+                  </AmountBlock>
                 </div>
               );
             }
@@ -191,58 +204,42 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
             const personalBalance = isPaidByMe
               ? perInstallmentTotal - perInstallmentSplit
               : -perInstallmentSplit;
+            const isZero = Math.abs(personalBalance) < 0.005;
             const isPositive = personalBalance >= 0;
 
             return (
               <div
                 key={tx.id}
-                className="bg-card p-5 rounded-custom border border-white/5 flex justify-between items-center"
+                className="relative w-full bg-card p-4 sm:p-5 rounded-custom border border-white/5 flex justify-between items-center gap-3"
               >
-                <div className="flex flex-col">
-                  <span className="text-lg font-semibold text-white">{tx.description}</span>
-                  <span className="text-sm text-zinc-400">
-                    {formatDate(tx.createdAt, locale)} &bull; {formatTime(tx.createdAt, locale)}
-                    {paidByUser && (
-                      <>
-                        {" "}
-                        &bull;{" "}
-                        <span
-                          className={`text-xs px-1.5 py-0.5 rounded ${
-                            isPaidByMe
-                              ? "bg-emerald-500/20 text-emerald-400"
-                              : "bg-slate-300 text-slate-800 font-bold"
-                          }`}
-                        >
-                          {isPaidByMe ? t("tx.paid_by_you") : paidByUser.name}
-                        </span>
-                      </>
-                    )}
-                    {tx.type === "parcialidad" && tx.installmentCurrent && tx.installmentTotal && (
-                      <>
-                        {" "}
-                        &bull;{" "}
-                        <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-400">
-                          {t("tx.badge_installment", {
-                            current: tx.installmentCurrent,
-                            total: tx.installmentTotal,
-                          })}
-                        </span>
-                      </>
-                    )}
-                  </span>
-                </div>
-                <div className="text-right flex flex-col items-end">
-                  <span
-                    className={`text-xl font-bold ${isPositive ? "text-emerald-400" : "text-red-400"}`}
-                  >
-                    {isPositive ? "+" : "-"} ${formatMoney(Math.abs(personalBalance))}
-                  </span>
-                  <span className="text-xs text-zinc-400">
-                    {t("tx.of_total", {
-                      total: formatMoney(perInstallmentTotal),
+                {tx.type === "parcialidad" && tx.installmentCurrent && tx.installmentTotal && (
+                  <EdgeLabel edge="bottom" tone="sky">
+                    {t("tx.badge_installment", {
+                      current: tx.installmentCurrent,
+                      total: tx.installmentTotal,
                     })}
+                  </EdgeLabel>
+                )}
+                <div className="flex flex-col min-w-0">
+                  <span
+                    className="text-base sm:text-lg font-semibold text-white truncate"
+                    title={tx.description}
+                  >
+                    {tx.description}
                   </span>
+                  <PaidByMeta
+                    createdAt={tx.createdAt}
+                    paidByUser={paidByUser}
+                    isPaidByMe={isPaidByMe}
+                    locale={locale}
+                  />
                 </div>
+                <AmountBlock
+                  tone={isZero ? "text-zinc-400" : isPositive ? "text-emerald-400" : "text-red-400"}
+                  of={t("tx.of_total", { total: formatMoney(perInstallmentTotal) })}
+                >
+                  {isZero ? "" : isPositive ? "+" : "-"}${formatMoney(Math.abs(personalBalance))}
+                </AmountBlock>
               </div>
             );
           })}

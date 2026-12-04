@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import type { EnrichedTransaction, Participant, TransactionPayment } from "../../lib/types";
 import ProBadge from "../ui/ProBadge";
+import { AmountBlock, EdgeLabel, PaidByMeta } from "../ui/TransactionCardParts";
 
 import { isAuthFailure, redirectToLogin } from "../../lib/auth-client";
 import { cache } from "../../lib/cache";
@@ -18,40 +19,6 @@ interface TransactionListProps {
   dispatch: Dispatch<DashboardAction>;
   isDemo?: boolean;
   locale?: Locale;
-}
-
-/**
- * A label stitched into one of the card's edges, right-aligned.
- *
- * A card-coloured tab with only the text coloured: the card's border runs
- * behind it, so the label reads as cut into the edge.
- *
- * - top: the card's kind. It rises 9px above the card, inside the list's
- *   12px gap between cards. It used to sit at the end of the title row, a
- *   `truncate` flex container: the description can't shrink and the badge
- *   couldn't either, so a long one pushed it under the overflow ("Pen…").
- * - bottom: where an instalment stands. Flush with the card — it must not
- *   hang below it, or it would meet the next card's top label in that gap.
- */
-function EdgeLabel(props: {
-  edge: "top" | "bottom";
-  tone: "amber" | "indigo" | "sky";
-  children: ReactNode;
-}) {
-  const tone = {
-    amber: "text-amber-300",
-    indigo: "text-indigo-300",
-    sky: "text-sky-300",
-  }[props.tone];
-  return (
-    <span
-      className={`pointer-events-none absolute right-3 px-2 text-[10px] font-semibold uppercase tracking-wide leading-4 rounded-t bg-card ${
-        props.edge === "top" ? "-top-2.5" : "-bottom-px"
-      } ${tone}`}
-    >
-      {props.children}
-    </span>
-  );
 }
 
 function TransactionCardClickable(props: {
@@ -72,7 +39,7 @@ function TransactionCardClickable(props: {
     const formattedAmount = formatMoney(tx.originalAmount);
 
     return (
-      <div className="relative w-full text-left bg-card p-4 sm:p-5 rounded-custom border-l-4 border-l-amber-500 border border-white/5 flex justify-between items-center">
+      <div className="relative w-full text-left bg-card p-4 sm:p-5 rounded-custom border-l-4 border-l-amber-500 border border-white/5 flex justify-between items-center gap-3">
         <EdgeLabel edge="top" tone="amber">
           {t("tx.badge_adjustment")}
         </EdgeLabel>
@@ -85,9 +52,7 @@ function TransactionCardClickable(props: {
             {formatTime(tx.createdAt, props.locale ?? "es")}
           </span>
         </div>
-        <div className="text-right flex flex-col items-end">
-          <span className="text-xl font-bold text-amber-400">${formattedAmount}</span>
-        </div>
+        <AmountBlock tone="text-amber-400">${formattedAmount}</AmountBlock>
       </div>
     );
   }
@@ -119,7 +84,7 @@ function TransactionCardClickable(props: {
         <button
           type="button"
           onClick={props.onClick}
-          className={`relative w-full text-left bg-card p-4 sm:p-5 border-l-4 border-l-indigo-500 border border-white/5 flex justify-between items-center transition-all duration-200 active:scale-[0.98] hover:bg-white/[0.03] hover:border-white/10 ${
+          className={`relative w-full text-left bg-card p-4 sm:p-5 border-l-4 border-l-indigo-500 border border-white/5 flex justify-between items-center gap-3 transition-all duration-200 active:scale-[0.98] hover:bg-white/[0.03] hover:border-white/10 ${
             linkedExpenses.length === 0 ? "rounded-custom" : "rounded-t-custom"
           }`}
         >
@@ -141,9 +106,7 @@ function TransactionCardClickable(props: {
               )}
             </span>
           </div>
-          <div className="text-right flex flex-col items-end">
-            <span className="text-xl font-bold text-indigo-400">${formattedAmount}</span>
-          </div>
+          <AmountBlock tone="text-indigo-400">${formattedAmount}</AmountBlock>
         </button>
         {linkedExpenses.length > 0 &&
           linkedExpenses.map((relatedTx, idx) => (
@@ -271,15 +234,12 @@ function TransactionCardClickable(props: {
 
   const isZero = Math.abs(remainingBalance) < 0.005;
   const isPositive = remainingBalance >= 0;
-  const paidByBadge = `text-xs px-1.5 py-0.5 rounded ${
-    isPaidByMe ? "bg-emerald-500/20 text-emerald-400" : "bg-slate-300 text-slate-800 font-bold"
-  }`;
 
   return (
     <button
       type="button"
       onClick={props.onClick}
-      className="relative w-full text-left bg-card p-4 sm:p-5 rounded-custom border border-white/5 flex justify-between items-center transition-all duration-200 active:scale-[0.98] hover:bg-white/[0.03] hover:border-white/10 hover:shadow-card hover:-translate-y-px"
+      className="relative w-full text-left bg-card p-4 sm:p-5 rounded-custom border border-white/5 flex justify-between items-center gap-3 transition-all duration-200 active:scale-[0.98] hover:bg-white/[0.03] hover:border-white/10 hover:shadow-card hover:-translate-y-px"
     >
       {tx.type === "parcialidad" && tx.installmentCurrent && tx.installmentTotal && (
         <EdgeLabel edge="bottom" tone="sky">
@@ -293,47 +253,19 @@ function TransactionCardClickable(props: {
         <span className="text-base sm:text-lg font-semibold text-white truncate">
           {tx.description}
         </span>
-        <div className="text-sm text-zinc-400">
-          {/* Phones: date and the paid-by chip share one row so the card
-              stays short; a chip that doesn't fit (a long name next to a
-              "15 ene 2024 • 04:30 a.m." date) drops to its own row rather
-              than being cut. From sm up the wrapper is inline again and its
-              children flow as before. */}
-          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:inline">
-            <span className="shrink-0">
-              {formatDate(tx.createdAt, props.locale ?? "es")} &bull;{" "}
-              {formatTime(tx.createdAt, props.locale ?? "es")}
-            </span>
-            {tx.paidByUser && (
-              <>
-                <span className="hidden sm:inline">
-                  {" • "}
-                  <span className={paidByBadge}>
-                    {isPaidByMe ? t("tx.paid_by_you") : tx.paidByUser.name}
-                  </span>
-                </span>
-                <span className={`min-w-0 truncate sm:hidden ${paidByBadge}`}>
-                  {isPaidByMe ? t("tx.paid_by_you") : tx.paidByUser.name}
-                </span>
-              </>
-            )}
-          </span>
-        </div>
+        <PaidByMeta
+          createdAt={tx.createdAt}
+          paidByUser={tx.paidByUser}
+          isPaidByMe={isPaidByMe}
+          locale={props.locale}
+        />
       </div>
-      <div className="text-right flex flex-col items-end">
-        <span
-          className={`text-xl font-bold ${
-            isZero ? "text-zinc-400" : isPositive ? "text-emerald-400" : "text-red-400"
-          }`}
-        >
-          {isZero ? "" : isPositive ? "+" : "-"}${formatMoney(Math.abs(remainingBalance))}
-        </span>
-        <span className="text-xs text-zinc-400">
-          {t("tx.of_total", {
-            total: formatMoney(perInstallmentTotal),
-          })}
-        </span>
-      </div>
+      <AmountBlock
+        tone={isZero ? "text-zinc-400" : isPositive ? "text-emerald-400" : "text-red-400"}
+        of={t("tx.of_total", { total: formatMoney(perInstallmentTotal) })}
+      >
+        {isZero ? "" : isPositive ? "+" : "-"}${formatMoney(Math.abs(remainingBalance))}
+      </AmountBlock>
     </button>
   );
 }

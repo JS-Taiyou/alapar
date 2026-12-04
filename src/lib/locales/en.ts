@@ -109,6 +109,8 @@ export const en: Record<string, string> = {
   "tx.paid_by_other": "{name} paid",
   "tx.paid_to": "You paid {name}",
   "tx.received_from": "{name} paid you",
+  "tx.adjustment_owed_by": "{name} owes you",
+  "tx.adjustment_owed_to": "You owe {name}",
   "tx.of_total": "of ${total}",
   "tx.notification_title": "New transaction",
   "tx.notification_body": "New transaction",
