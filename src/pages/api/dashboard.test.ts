@@ -37,7 +37,20 @@ describe("dashboard GET", () => {
   it("returns an empty snapshot, line included, when nobody is signed in", async () => {
     const res = await handler.GET!(makeCtx({ req: new Request(URL) }) as never);
     assertEquals(res.status, 200);
-    assertEquals((await res.json()).remainderQueue, []);
+    assertEquals(await res.json(), {
+      transactions: [],
+      transactionPayments: [],
+      users: [],
+      balance: 0,
+      balanceEntries: [],
+      spawnCandidates: [],
+      defaultSplit: null,
+      entityIds: [],
+      entities: [],
+      currentUserId: null,
+      lastModified: null,
+      remainderQueue: [],
+    });
   });
 
   it("carries the book's line for leftover cents", async () => {
@@ -58,7 +71,7 @@ describe("dashboard GET", () => {
     assertEquals((await res.json()).remainderQueue, ["u2", "u1"]);
   });
 
-  it("returns an empty line for a book of another kind of visitor", async () => {
+  it("returns the line of the book asked for, even when it is not the active one", async () => {
     // A signed-in user whose active book is not the one asked for still gets
     // the line of the book asked for.
     __setQueryResult(() => ({ rows: [] }));
@@ -73,6 +86,7 @@ describe("dashboard GET", () => {
       },
     });
     const res = await handler.GET!(ctx as never);
+    assertEquals(res.status, 200);
     assertEquals((await res.json()).remainderQueue, ["u3"]);
   });
 });

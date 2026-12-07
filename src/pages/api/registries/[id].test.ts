@@ -6,7 +6,7 @@ import { assertEquals } from "@test/compat";
 import { beforeEach, describe, it } from "@test/compat";
 import * as handler from "./[id]";
 import { jsonDelete, jsonPatch, makeCtx } from "@test/helpers";
-import { __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
+import { __queryLog, __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
 
 const URL = "https://test.local/api/registries/r1";
 
@@ -76,23 +76,32 @@ describe("registry PATCH (rename)", () => {
   });
 
   it("renames and returns 200 when the owner and registry exist", async () => {
-    // renameRegistry → isMemberOfRegistry (row) + UPDATE RETURNING * (row).
-    __setQueryResult(() => ({
-      rows: [
-        {
-          id: "r1",
-          name: "New",
-          is_default: false,
-          latest_accessed: "2024-01-01",
-          default_split_json: null,
-          default_split_member_count: null,
-          last_modified: null,
-        },
-      ],
-    }));
+    __setQueryResult((text, params) => {
+      if (text.includes("UPDATE registries SET name")) {
+        return {
+          rows: [
+            {
+              id: "r1",
+              name: params[0],
+              is_default: false,
+              latest_accessed: "2024-01-01",
+              default_split_json: null,
+              default_split_member_count: null,
+              last_modified: null,
+            },
+          ],
+        };
+      }
+      return { rows: [{ id: "r1" }] };
+    });
     const ctx = ownerCtx(jsonPatch(URL, { name: "New Name" }));
     const res = await handler.PATCH!(ctx as never);
     assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.id, "r1");
+    assertEquals(body.name, "New Name");
+    const update = __queryLog.find((c) => c.text.includes("UPDATE registries SET name"));
+    assertEquals(update!.params, ["New Name", "r1"]);
   });
 });
 

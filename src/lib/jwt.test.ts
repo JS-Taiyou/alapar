@@ -133,7 +133,7 @@ describe("verifySupabaseJwt", () => {
     assertEquals(res.status, "invalid");
   });
 
-  it("rejects wrong issuer or audience", async () => {
+  it("rejects the wrong issuer", async () => {
     const { pair, publicJwk } = await generateEs256Fixture();
     const fetchImpl: typeof fetch = async () => Response.json({ keys: [publicJwk] });
 

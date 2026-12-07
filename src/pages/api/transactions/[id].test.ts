@@ -172,6 +172,10 @@ describe("transaction PUT — cross-reference validation (S7)", () => {
     const ctx = userCtx(formRequest(URL, validFields({ relatedTransactionId: "tx-2" })));
     const res = await handler.PUT!(ctx as never);
     assertEquals(res.status, 200);
+    assertEquals((await res.json()).lastModified, null);
+    const update = __queryLog.find((c) => c.text.startsWith("UPDATE transactions SET"));
+    assertEquals(update!.params[0], "Dinner");
+    assertEquals(update!.params.includes("tx-2"), true);
   });
 });
 
@@ -299,6 +303,15 @@ describe("transaction PUT — the book's line for leftover cents", () => {
     const res = await handler.PUT!(ctx as never);
     assertEquals(res.status, 200);
     const body = await res.json();
+    const update = __queryLog.find((c) => c.text.startsWith("UPDATE transactions SET"));
+    const splitIndex = Number(update!.text.match(/split_json = \$(\d+)/)![1]);
+    assertEquals(JSON.parse(String(update!.params[splitIndex - 1])), {
+      mode: "auto",
+      splits: [
+        { userId: "u1", percentage: 50, amount: 5.11 },
+        { userId: "u2", percentage: 50, amount: 5.1 },
+      ],
+    });
     assertEquals(body.remainderQueue, ["u2", "u1"]);
     assertEquals(lineWrites()[0]?.params, ["r1", '["u2","u1"]']);
   });

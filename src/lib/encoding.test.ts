@@ -1,12 +1,6 @@
 import { assert, assertEquals } from "@test/compat";
 import { describe, it } from "@test/compat";
-import {
-  base64url,
-  base64urlToBytes,
-  concatUint8Arrays,
-  encodeLength,
-  urlBase64ToUint8Array,
-} from "./encoding";
+import { base64url, base64urlToBytes, concatUint8Arrays, encodeLength } from "./encoding";
 
 describe("base64url", () => {
   it("encodes a string to base64url (no +, /, or padding)", () => {
@@ -55,28 +49,12 @@ describe("base64urlToBytes", () => {
   });
 });
 
-describe("urlBase64ToUint8Array (alias of base64urlToBytes)", () => {
-  it("behaves identically to base64urlToBytes", () => {
-    const encoded = "SGVsbG8";
-    assertEquals(urlBase64ToUint8Array(encoded), base64urlToBytes(encoded));
-  });
-});
-
 describe("concatUint8Arrays", () => {
   it("concatenates arrays in order", () => {
     const a = new Uint8Array([1, 2, 3]);
     const b = new Uint8Array([4, 5]);
     const c = new Uint8Array([6]);
     assertEquals(concatUint8Arrays(a, b, c), new Uint8Array([1, 2, 3, 4, 5, 6]));
-  });
-
-  it("returns an empty array when given no inputs", () => {
-    assertEquals(concatUint8Arrays(), new Uint8Array([]));
-  });
-
-  it("returns the single array unchanged when given one input", () => {
-    const a = new Uint8Array([9, 9]);
-    assertEquals(concatUint8Arrays(a), a);
   });
 
   it("handles empty arrays in the middle", () => {

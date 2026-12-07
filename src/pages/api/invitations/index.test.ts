@@ -8,7 +8,7 @@ import * as createHandler from "./index";
 import * as joinHandler from "./join";
 import * as revokeHandler from "./[id]/revoke";
 import { jsonRequest, makeCtx } from "@test/helpers";
-import { __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
+import { __queryLog, __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
 
 const URL = "https://test.local/api/invitations";
 
@@ -45,16 +45,29 @@ describe("invitations POST (create)", () => {
   });
 
   it("creates an invitation and returns the code when the user is owner", async () => {
-    // getUserRole returns 'owner', then createInvitation inserts + audit log.
-    __setQueryResult(() => ({
-      rows: [{ role: "owner" }, { id: "inv-1", code: "ABCD1234" }],
-    }));
+    __setQueryResult((text, params) => {
+      if (text.includes("INSERT INTO invitations")) {
+        return { rows: [{ id: "inv-1", code: params[1] }] };
+      }
+      return { rows: [{ role: "owner" }] };
+    });
     const ctx = makeCtx({
-      req: jsonRequest(URL, { registryId: "r1" }),
+      req: jsonRequest(URL, { registryId: "r1", maxUses: 5 }),
       locals: { user: { id: "u1" } as never },
     });
     const res = await createHandler.POST!(ctx as never);
     assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.id, "inv-1");
+    assertEquals(body.code.length, 8);
+    assertEquals(typeof body.expiresAt, "string");
+    const insert = __queryLog.find((c) => c.text.includes("INSERT INTO invitations"));
+    assertEquals(insert!.params.length, 5);
+    assertEquals(insert!.params[0], "r1");
+    assertEquals(insert!.params[1], body.code);
+    assertEquals(insert!.params[2], "u1");
+    assertEquals(insert!.params[3], body.expiresAt);
+    assertEquals(insert!.params[4], 5);
   });
 });
 

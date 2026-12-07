@@ -24,20 +24,14 @@ beforeEach(() => __resetDbStub());
 // ---------------------------------------------------------------------------
 
 describe("entitlementsFor", () => {
-  it("free → FREE_LIMITS", () => {
+  it("maps free to its business limits and paid plans to unlimited", () => {
     assertEquals(entitlementsFor("free"), FREE_LIMITS);
     assertEquals(FREE_LIMITS.maxOwnedRegistries, 2);
     assertEquals(FREE_LIMITS.maxMembers, 2);
     assertEquals(FREE_LIMITS.maxActiveTemplates, 3);
     assertEquals(FREE_LIMITS.maxClosedExercisesVisible, 1);
-  });
-
-  it("pro → unlimited", () => {
     assertEquals(entitlementsFor("pro"), UNLIMITED);
     assertEquals(UNLIMITED.maxMembers, Infinity);
-  });
-
-  it("grandfathered → unlimited", () => {
     assertEquals(entitlementsFor("grandfathered"), UNLIMITED);
   });
 });
@@ -301,6 +295,8 @@ describe("count helpers", () => {
   it("countRegistryMembers counts membership rows", async () => {
     __setQueryResult({ rows: [{ cnt: 4 }] });
     assertEquals(await countRegistryMembers("r1"), 4);
+    assertEquals(__queryLog[0].params, ["r1"]);
+    assertEquals(__queryLog[0].text.includes("WHERE registry_id = $1"), true);
   });
 
   it("countActiveTemplates counts distinct groups, excludes paid-off and disabled", async () => {

@@ -7,10 +7,14 @@ import { beforeEach, describe, it } from "@test/compat";
 import * as handler from "./[id]";
 import { makeCtx } from "@test/helpers";
 import { __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
+import { clearAll, getUserActiveRegistry } from "@/lib/server-cache";
 
 const URL = "https://test.local/api/stamp/r1";
 
-beforeEach(() => __resetDbStub());
+beforeEach(() => {
+  clearAll();
+  __resetDbStub();
+});
 
 describe("stamp GET", () => {
   it("returns 405 (side effects require POST)", async () => {
@@ -64,5 +68,6 @@ describe("stamp POST", () => {
     assertEquals(res.status, 200);
     const body = (await res.json()) as { lastModified: string | null };
     assertEquals(body.lastModified, "2024-06-01T00:00:00.000Z");
+    assertEquals(getUserActiveRegistry("u1"), "r1");
   });
 });

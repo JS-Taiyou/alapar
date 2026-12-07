@@ -119,8 +119,13 @@ describe("updateTransaction stamp bump", () => {
   it("does not bump when the UPDATE matched nothing (forbidden/id)", async () => {
     __setQueryResult(() => ({ rows: [] }));
 
-    await updateTransaction("tx-1", { description: "Edited" }, "u-1");
+    const updated = await updateTransaction("tx-1", { description: "Edited" }, "u-1").catch(
+      (error: unknown) => error,
+    );
 
+    assertEquals(updated, undefined);
+    assertEquals(__queryLog.length, 1);
+    assertEquals(__queryLog[0].text.startsWith("UPDATE transactions SET"), true);
     assertEquals(stampBumps().length, 0);
   });
 });

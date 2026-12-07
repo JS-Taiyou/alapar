@@ -7,7 +7,7 @@ import { assertEquals } from "@test/compat";
 import { beforeEach, describe, it } from "@test/compat";
 import * as handler from "./carry-forward";
 import { jsonRequest, makeCtx } from "@test/helpers";
-import { __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
+import { __queryLog, __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
 
 const URL = "https://test.local/api/exercises/carry-forward";
 const user = { id: "u1" } as never;
@@ -143,6 +143,9 @@ describe("carry-forward POST — source registry checks (B3)", () => {
     const ctx = memberCtx(jsonRequest(URL, { items: [{ id: "t1", quantity: 3 }] }));
     const res = await handler.POST!(ctx as never);
     assertEquals(res.status, 200);
+    const insert = __queryLog.find((c) => c.text.includes("INSERT INTO transactions"));
+    assertEquals(insert!.params.length, 42);
+    assertEquals([insert!.params[6], insert!.params[20], insert!.params[34]], [4, 5, 6]);
   });
 
   it("clones and returns the created count when every source is in a member registry", async () => {

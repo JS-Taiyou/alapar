@@ -27,7 +27,6 @@ import {
   isEqualSplit,
   resolveTransactionSplit,
   sameSplitCents,
-  calculateFullPairwiseBalances as calcFullPairwisePure,
   calculatePairwiseBreakdown as calcPairwiseBreakdownPure,
 } from "./calculations";
 import {
@@ -51,7 +50,6 @@ export {
   buildEqualSplit,
   buildFixedSplit,
   buildPercentageSplit,
-  calcFullPairwisePure as calculateFullPairwiseBalances,
   calcPairwiseBreakdownPure as calculatePairwiseBreakdown,
 };
 export { generateInviteCode };

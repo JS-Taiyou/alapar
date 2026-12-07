@@ -134,11 +134,31 @@ describe("transactions POST — field validation", () => {
 
 describe("transactions POST — happy path", () => {
   it("creates a transaction and returns 200 when membership check passes", async () => {
-    // createTransaction → isMemberOfRegistry (expects a row), then INSERT RETURNING *.
-    __setQueryResult(() => ({ rows: [{ id: "tx-new" }] }));
+    __setQueryResult((text) => {
+      if (text.includes("SELECT 1 FROM registry_members")) return { rows: [{ exists: true }] };
+      if (text.includes("INSERT INTO transactions")) {
+        return { rows: [{ id: "tx-new", registry_id: "r1" }] };
+      }
+      if (text.includes("SELECT last_modified FROM registries")) {
+        return { rows: [{ last_modified: "2024-06-01T00:00:00Z" }] };
+      }
+      return { rows: [] };
+    });
     const ctx = userCtx(formRequest(URL, validFields()));
     const res = await handler.POST!(ctx as never);
     assertEquals(res.status, 200);
+    const body = await res.json();
+    assertEquals(body.lastModified, "2024-06-01T00:00:00.000Z");
+    const insert = __queryLog.find((c) => c.text.includes("INSERT INTO transactions"));
+    assertEquals(insert!.params[0], "r1");
+    assertEquals(insert!.params[1], "Dinner");
+    assertEquals(insert!.params[2], 100);
+    assertEquals(insert!.params[3], 100);
+    assertEquals(insert!.params[4], "unico");
+    assertEquals(JSON.parse(String(insert!.params[11])), {
+      splits: [{ userId: "u1", percentage: 100, amount: 100 }],
+    });
+    assertEquals(insert!.params[13], "u1");
   });
 
   it("returns 403 when the user is not a member of the registry", async () => {
@@ -339,8 +359,11 @@ describe("transactions POST — the book's line for leftover cents", () => {
     );
 
   it("rejects a split mode the server does not know", async () => {
+    stubLine([]);
     const ctx = userCtx(formRequest(URL, fields({ splitMode: "coin-toss" })));
     const res = await handler.POST!(ctx as never);
+    const body = await res.json();
+    assertEquals(body.error, "Modo de división inválido");
     assertEquals(res.status, 400);
   });
 

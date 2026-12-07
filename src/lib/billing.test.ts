@@ -153,10 +153,11 @@ describe("handleSubscriptionEvent", () => {
     await handleSubscriptionEvent(activeEvent);
     const flip = __queryLog.find((c) => c.text.includes("SET plan = 'pro'"));
     assert(flip, "expected plan flip to pro");
-    // Member-based: any membership counts (a subscribed member carries
-    // their whole group) — the flip must NOT be role-scoped.
+    // Membership selects the subscriber's groups; the free-plan predicate
+    // keeps the flip from overwriting groups that already have another plan.
     assertEquals(flip!.params[0], "user-1");
     assertEquals(flip!.text.includes("rm.role"), false);
+    assertEquals(flip!.text.includes("plan = 'free'"), true);
   });
 
   it("past_due ALSO sets the grace window (one failed charge ≠ instant cut)", async () => {

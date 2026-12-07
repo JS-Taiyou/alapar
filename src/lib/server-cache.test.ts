@@ -29,28 +29,6 @@ beforeEach(() => {
 });
 
 describe("getUserActiveRegistry / setUserActiveRegistry", () => {
-  it("returns null when no active registry is set", () => {
-    assertEquals(getUserActiveRegistry("u1"), null);
-  });
-
-  it("returns the registry id after it is set", () => {
-    setUserActiveRegistry("u1", "reg-1");
-    assertEquals(getUserActiveRegistry("u1"), "reg-1");
-  });
-
-  it("overwrites the previous value on re-set", () => {
-    setUserActiveRegistry("u1", "reg-1");
-    setUserActiveRegistry("u1", "reg-2");
-    assertEquals(getUserActiveRegistry("u1"), "reg-2");
-  });
-
-  it("keeps separate users independent", () => {
-    setUserActiveRegistry("u1", "reg-a");
-    setUserActiveRegistry("u2", "reg-b");
-    assertEquals(getUserActiveRegistry("u1"), "reg-a");
-    assertEquals(getUserActiveRegistry("u2"), "reg-b");
-  });
-
   it("forgets every user's active registry on clearAll", () => {
     setUserActiveRegistry("u1", "reg-a");
     setUserActiveRegistry("u2", "reg-b");

@@ -154,7 +154,7 @@ npm run db:seed    # apply db/seed.sql (demo users + registries)
 ## Testing
 
 ```bash
-npm test           # Vitest suite (614 tests, DB stubbed — no DATABASE_URL needed)
+npm test           # Vitest suite (685 tests, DB stubbed — no DATABASE_URL needed)
 ```
 
 The suite covers the balance/splitting engine (shares always sum to the

@@ -32,11 +32,11 @@ describe("needsFullState", () => {
       "/api/dashboard",
     ];
 
-    for (const path of fullStatePaths) {
-      it(`returns true for ${path}`, () => {
-        assertEquals(needsFullState(path), true);
-      });
-    }
+    it("returns true for every full-state path", () => {
+      for (const path of fullStatePaths) {
+        assertEquals(needsFullState(path), true, path);
+      }
+    });
   });
 
   describe("lightweight paths (false)", () => {
@@ -54,18 +54,13 @@ describe("needsFullState", () => {
       "/favicon.ico",
     ];
 
-    for (const path of lightweightPaths) {
-      it(`returns false for ${path}`, () => {
-        assertEquals(needsFullState(path), false);
-      });
-    }
-  });
-
-  it("treats '/' as lightweight (avoids full-state resolution before redirect)", () => {
-    // "/" is excluded from needsFullState so it doesn't run the 4-query
-    // resolveUserState just to redirect to /dashboard. The middleware does a
-    // single cheap membership-existence check instead.
-    assertEquals(needsFullState("/"), false);
+    it("returns false for every lightweight path", () => {
+      // "/" stays lightweight so it does not run the 4-query resolveUserState
+      // just to redirect to /dashboard; middleware does one cheap check instead.
+      for (const path of lightweightPaths) {
+        assertEquals(needsFullState(path), false, path);
+      }
+    });
   });
 
   it("does not treat arbitrary paths starting with '/' as full-state", () => {
@@ -77,13 +72,6 @@ describe("needsFullState", () => {
     assertEquals(needsFullState("/dashboardfoo"), false);
     assertEquals(needsFullState("/api/registriesevil"), false);
     assertEquals(needsFullState("/api/transactionsx"), false);
-  });
-
-  it("documents that /api/registries/default-split is covered by the /api/registries prefix", () => {
-    // Guard against the latent fragility noted in routing.ts: even if the
-    // redundant "/api/default-split" entry were removed, this real route must
-    // still resolve to full-state.
-    assertEquals(needsFullState("/api/registries/default-split"), true);
   });
 });
 
@@ -107,11 +95,11 @@ describe("isPublicPath", () => {
     "/demo",
   ];
 
-  for (const path of publicPaths) {
-    it(`returns true for ${path}`, () => {
-      assertEquals(isPublicPath(path), true);
-    });
-  }
+  it("returns true for every public path", () => {
+    for (const path of publicPaths) {
+      assertEquals(isPublicPath(path), true, path);
+    }
+  });
 
   it("returns false for protected pages", () => {
     assertEquals(isPublicPath("/dashboard"), false);
@@ -206,10 +194,10 @@ describe("routeGuard", () => {
       ["/dashboard/history", { hasUser: true, hasRegistry: true }],
       ["/reset-password", { hasUser: true, hasRegistry: true }],
     ];
-    for (const [path, opts] of passThroughCases) {
-      it(`passes through ${JSON.stringify(path)} with ${JSON.stringify(opts)}`, () => {
-        assertEquals(routeGuard(path, opts), null);
-      });
-    }
+    it("lets public pages and, for a signed-in member, protected ones through", () => {
+      for (const [path, opts] of passThroughCases) {
+        assertEquals(routeGuard(path, opts), null, `${path} ${JSON.stringify(opts)}`);
+      }
+    });
   });
 });

@@ -48,10 +48,17 @@ describe("billing checkout guard", () => {
     stubSub(undefined);
     const res = await handler.GET!(ctxFor({ id: "u1" }) as never);
     assertEquals(res.status, 302);
+    const location = new URL(res.headers.get("location")!);
     assertEquals(
-      res.headers.get("location")?.startsWith("https://sandbox.polar.sh/checkout/polar_c_test?"),
-      true,
+      location.origin + location.pathname,
+      "https://sandbox.polar.sh/checkout/polar_c_test",
     );
+    assertEquals(Object.fromEntries(location.searchParams), {
+      "metadata[user_id]": "u1",
+      reference_id: "u1",
+      locale: "en",
+      theme: "dark",
+    });
   });
 
   it("bounces active/trialing subscribers back to /pricing", async () => {

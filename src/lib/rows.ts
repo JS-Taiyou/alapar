@@ -23,10 +23,7 @@
  */
 import type {
   DefaultSplit,
-  Entity,
-  EnrichedTransaction,
   Exercise,
-  Participant,
   Registry,
   Transaction,
   TransactionPayment,
@@ -133,30 +130,4 @@ export function parseRemainderQueue(value: unknown): string[] {
   } catch {
     return [];
   }
-}
-
-// Entity and Participant are structurally identical for row-mapping purposes;
-// re-exported here for symmetry, used by store.getEntities.
-export function rowToEntity(row: Record<string, unknown>): Entity {
-  return {
-    id: row.id as string,
-    name: row.name as string,
-    color: row.color as string,
-  };
-}
-
-/**
- * Map a raw row to an {@link EnrichedTransaction}, resolving `paidByUser`
- * against the supplied participant map (keyed by participant id). Used by both
- * the server (transactions GET) and the client (Supabase Realtime payloads) so
- * the two enrichment paths can never drift.
- */
-export function rowToEnrichedTransaction(
-  row: Record<string, unknown>,
-  participantMap: Map<string, Participant>,
-): EnrichedTransaction {
-  return {
-    ...rowToTransaction(row),
-    paidByUser: participantMap.get(row.user_paid as string) ?? null,
-  };
 }

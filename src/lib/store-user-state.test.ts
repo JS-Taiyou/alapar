@@ -77,7 +77,16 @@ describe("resolveUserState — collapsed round trips", () => {
           ],
         };
       }
-      if (text.includes("FROM registries r")) {
+      if (text.includes("entities_json")) {
+        return {
+          rows: [
+            {
+              entities_json: [{ id: "e-1", name: "Landlord", color: "#64748b", kind: "person" }],
+            },
+          ],
+        };
+      }
+      if (text.includes("LEFT JOIN registry_subscriptions")) {
         return {
           rows: [{ plan: "free", sub_status: null, grace_until: null, current_period_end: null }],
         };
@@ -93,6 +102,9 @@ describe("resolveUserState — collapsed round trips", () => {
     assertEquals(state.isOwner, true);
     assertEquals(state.activeRegistryPlan?.plan, "free");
     assertEquals(state.activeRegistryPlan?.isPro, false);
+    assertEquals(state.entities, [
+      { id: "e-1", name: "Landlord", color: "#64748b", kind: "person" },
+    ]);
     assertEquals(__queryLog.length, 4);
   });
 });

@@ -27,12 +27,6 @@ export function base64urlToBytes(base64: string): Uint8Array {
   return Uint8Array.from(binary.split("").map((c) => c.charCodeAt(0)));
 }
 
-/**
- * Alias for {@link base64urlToBytes}; kept for parity with the legacy
- * `urlBase64ToUint8Array` name in `notifications.ts`.
- */
-export const urlBase64ToUint8Array = base64urlToBytes;
-
 /** Concatenate multiple `Uint8Array`s in order into a single buffer. */
 export function concatUint8Arrays(...arrays: Uint8Array[]): Uint8Array {
   const total = arrays.reduce((sum, arr) => sum + arr.length, 0);

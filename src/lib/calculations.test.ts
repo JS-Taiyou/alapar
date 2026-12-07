@@ -5,7 +5,6 @@ import {
   buildFixedSplit,
   buildPercentageSplit,
   calculateBalance,
-  calculateFullPairwiseBalances,
   calculatePairwiseBreakdown,
   checkSplitSum,
   completePercentages,
@@ -467,86 +466,6 @@ describe("calculatePairwiseBreakdown", () => {
     const sum = round(pairwise.reduce((s, e) => s + e.amount, 0));
     const aggregate = calculateBalance(txs, "u1");
     assertAlmostEquals(sum, aggregate, 1e-9);
-  });
-});
-
-// ===========================================================================
-// calculateFullPairwiseBalances
-// ===========================================================================
-
-describe("calculateFullPairwiseBalances", () => {
-  const users: Participant[] = [
-    participant("u1", "Alice"),
-    participant("u2", "Bob"),
-    participant("u3", "Carol"),
-  ];
-
-  it("produces one debt per pair, netted, with correct direction", () => {
-    // u1 paid $90 (3×$30) → u2 owes u1 $30, u3 owes u1 $30.
-    const t = tx({
-      userPaid: "u1",
-      originalAmount: 90,
-      amount: 90,
-      splitJson: { splits: equalSplit(["u1", "u2", "u3"], [30, 30, 30]) },
-    });
-    const debts = calculateFullPairwiseBalances([t], users);
-    assertEquals(debts.length, 2);
-    // each debt: from debtor → to creditor
-    const owesAlice = debts.filter((d) => d.toUserId === "u1");
-    assertEquals(owesAlice.length, 2);
-    assertEquals(
-      owesAlice.every((d) => d.amount === 30),
-      true,
-    );
-  });
-
-  it("nets opposing flows between the same pair into a single debt", () => {
-    // u1 paid $60 (u1,u2 → u2 owes u1 $30)
-    // u2 paid $20 (u1,u2 → u1 owes u2 $10)
-    // net: u2 owes u1 $20.
-    const txs = [
-      tx({
-        userPaid: "u1",
-        originalAmount: 60,
-        amount: 60,
-        splitJson: { splits: equalSplit(["u1", "u2"], [30, 30]) },
-      }),
-      tx({
-        userPaid: "u2",
-        originalAmount: 20,
-        amount: 20,
-        splitJson: { splits: equalSplit(["u1", "u2"], [10, 10]) },
-      }),
-    ];
-    const debts = calculateFullPairwiseBalances([txs[0], txs[1]], users);
-    const u1u2 = debts.find(
-      (d) =>
-        (d.fromUserId === "u1" && d.toUserId === "u2") ||
-        (d.fromUserId === "u2" && d.toUserId === "u1"),
-    );
-    assertEquals(u1u2, {
-      fromUserId: "u2",
-      fromUserName: "Bob",
-      toUserId: "u1",
-      toUserName: "Alice",
-      amount: 20,
-    });
-  });
-
-  it("skips pairs whose net is < $0.01", () => {
-    // 0.004 each → net 0.004, rounds to 0.00 (< 0.01) → skipped.
-    const t = tx({
-      userPaid: "u1",
-      originalAmount: 0.008,
-      amount: 0.008,
-      splitJson: { splits: equalSplit(["u1", "u2"], [0.004, 0.004]) },
-    });
-    const debts = calculateFullPairwiseBalances([t], users);
-    assertEquals(debts, []);
-  });
-
-  it("returns no debt for an empty transaction list", () => {
-    assertEquals(calculateFullPairwiseBalances([], users), []);
   });
 });
 
@@ -1125,9 +1044,9 @@ describe("resolveTransactionSplit", () => {
           cents,
           `${triple.join("/")} of ${cents} cents`,
         );
-        for (const share of shares) {
+        for (const [i, share] of shares.entries()) {
           // Within a cent of the share the percentages give, rounded either way.
-          assertEquals(Number.isInteger(share), true);
+          assertAlmostEquals(share, (cents * triple[i]) / 100, 1);
         }
       }
     }

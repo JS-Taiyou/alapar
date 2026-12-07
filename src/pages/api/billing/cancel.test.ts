@@ -11,6 +11,7 @@ import { jsonRequest, makeCtx } from "@test/helpers";
 import { __queryLog, __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
 
 const URL = "https://test.local/api/billing/cancel";
+const fetchCalls: { input: string | URL | Request; init?: RequestInit }[] = [];
 
 function userCtx(req: Request) {
   return makeCtx({
@@ -20,6 +21,7 @@ function userCtx(req: Request) {
 }
 
 beforeEach(() => {
+  fetchCalls.length = 0;
   __resetDbStub();
   vi.stubEnv("POLAR_ACCESS_TOKEN", undefined);
   vi.stubEnv("POLAR_CHECKOUT_LINK", undefined);
@@ -59,12 +61,14 @@ describe("billing cancel POST — happy path (fetch stubbed)", () => {
 
   function stubFetch(ok: boolean) {
     const original = globalThis.fetch;
-    globalThis.fetch = (() =>
-      Promise.resolve(
+    globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+      fetchCalls.push({ input, init });
+      return Promise.resolve(
         new Response(ok ? "{}" : "err", {
           status: ok ? 200 : 500,
         }),
-      )) as typeof globalThis.fetch;
+      );
+    }) as typeof globalThis.fetch;
     return () => {
       globalThis.fetch = original;
     };
@@ -87,6 +91,14 @@ describe("billing cancel POST — happy path (fetch stubbed)", () => {
       const body = await res.json();
       assertEquals(body.ok, true);
       assertEquals(body.activeUntil, "2026-09-01T00:00:00Z");
+      assertEquals(fetchCalls.length, 1);
+      assertEquals(fetchCalls[0].input, "https://sandbox-api.polar.sh/v1/subscriptions/sub-1");
+      assertEquals(fetchCalls[0].init!.method, "PATCH");
+      assertEquals(
+        new Headers(fetchCalls[0].init!.headers).get("Authorization"),
+        "Bearer polar_oat_test",
+      );
+      assertEquals(JSON.parse(fetchCalls[0].init!.body as string), { cancel_at_period_end: true });
 
       const lookup = __queryLog.find((c) =>
         c.text.includes("FROM registry_subscriptions WHERE user_id"),
@@ -118,6 +130,14 @@ describe("billing cancel POST — happy path (fetch stubbed)", () => {
       const ctx = userCtx(jsonRequest(URL, { undo: true }));
       const res = await handler.POST!(ctx as never);
       assertEquals(res.status, 200);
+      assertEquals(fetchCalls.length, 1);
+      assertEquals(fetchCalls[0].input, "https://sandbox-api.polar.sh/v1/subscriptions/sub-1");
+      assertEquals(fetchCalls[0].init!.method, "PATCH");
+      assertEquals(
+        new Headers(fetchCalls[0].init!.headers).get("Authorization"),
+        "Bearer polar_oat_test",
+      );
+      assertEquals(JSON.parse(fetchCalls[0].init!.body as string), { cancel_at_period_end: false });
       const mirrorUpdate = __queryLog.filter(
         (c) =>
           c.text.includes("UPDATE registry_subscriptions") &&

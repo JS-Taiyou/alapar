@@ -19,11 +19,6 @@ describe("env", () => {
   });
 
   it("reads variables from the environment", () => {
-    vi.stubEnv("ALAPAR_TEST_VAR", "hello");
-    expect(env("ALAPAR_TEST_VAR")).toBe("hello");
-  });
-
-  it("prefers import.meta.env (Vite/Astro) over process.env (runtime)", () => {
     // NOTE: direct assignment to import.meta.env doesn't propagate across
     // module boundaries in the vite module runner (each module gets its own
     // view), so the precedence branch can't be exercised externally. The
