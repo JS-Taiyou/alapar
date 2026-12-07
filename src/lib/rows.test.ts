@@ -101,31 +101,29 @@ describe("rowToTransaction", () => {
     created_at: "2024-01-15T10:00:00Z",
   };
 
-  it("parses numeric columns via parseFloat", () => {
-    const tx = rowToTransaction(baseRow);
-    assertEquals(tx.amount, 100.5);
-    assertEquals(tx.originalAmount, 100.5);
+  // A series of 12 instalments of $100: the amount is one instalment, the
+  // original amount the whole series. Equal figures would not tell a swap of
+  // the two columns apart.
+  const instalment = {
+    ...baseRow,
+    type: "parcialidad",
+    amount: "100.00",
+    original_amount: "1200.00",
+    installment_current: 1,
+    installment_total: 12,
+  };
+
+  it("keeps the instalment and the whole apart (pg shape: numerics as strings)", () => {
+    const tx = rowToTransaction(instalment);
+    assertEquals(tx.amount, 100);
+    assertEquals(tx.originalAmount, 1200);
   });
 
-  it("parses amount/originalAmount when they arrive as numbers (Supabase Realtime shape)", () => {
+  it("keeps them apart when they arrive as numbers (Supabase Realtime shape)", () => {
     // Realtime postgres_changes payloads deliver numerics as JSON numbers.
-    const tx = rowToTransaction({
-      ...baseRow,
-      amount: 100.5,
-      original_amount: 100.5,
-    });
-    assertEquals(tx.amount, 100.5);
-    assertEquals(tx.originalAmount, 100.5);
-  });
-
-  it("parses amount/originalAmount when they arrive as strings (pg shape)", () => {
-    const tx = rowToTransaction({
-      ...baseRow,
-      amount: "42.99",
-      original_amount: "42.99",
-    });
-    assertEquals(tx.amount, 42.99);
-    assertEquals(tx.originalAmount, 42.99);
+    const tx = rowToTransaction({ ...instalment, amount: 100, original_amount: 1200 });
+    assertEquals(tx.amount, 100);
+    assertEquals(tx.originalAmount, 1200);
   });
 
   it("parses split_json when it arrives as a string", () => {

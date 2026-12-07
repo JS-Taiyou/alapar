@@ -208,3 +208,43 @@ describe("handleSubscriptionEvent", () => {
     );
   });
 });
+
+describe("handleSubscriptionEvent — which books a subscription makes Pro", () => {
+  const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+  const planWrites = () => __queryLog.filter((c) => /\bUPDATE\s+registries\b/i.test(c.text));
+
+  function event(status: string, userId = "user-42") {
+    return {
+      type: `subscription.${status}`,
+      data: {
+        id: "sub-1",
+        status,
+        customer: { id: "cust-1" },
+        current_period_end: "2026-10-01T00:00:00Z",
+        metadata: { user_id: userId },
+      },
+    };
+  }
+
+  it("a live subscription upgrades the member's books, and only those still on the free plan", async () => {
+    // 'grandfathered' is Pro for good: overwriting it would hand the book to
+    // the lazy demotion and strip it once this subscription ends.
+    await handleSubscriptionEvent(event("active", "user-42"));
+    assertEquals(planWrites().length, 1);
+    assertEquals(
+      oneLine(planWrites()[0].text).includes(
+        "UPDATE registries SET plan = 'pro' WHERE plan = 'free'",
+      ),
+      true,
+    );
+    assertEquals(planWrites()[0].params, ["user-42"]);
+  });
+
+  it("a cancellation or a revocation upgrades nothing", async () => {
+    for (const status of ["canceled", "revoked"]) {
+      __resetDbStub();
+      await handleSubscriptionEvent(event(status));
+      assertEquals(planWrites(), [], status);
+    }
+  });
+});

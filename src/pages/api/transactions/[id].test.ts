@@ -8,7 +8,14 @@ import { assertEquals } from "@test/compat";
 import { beforeEach, describe, it } from "@test/compat";
 import * as handler from "./[id]";
 import { formRequest, makeCtx, mkParticipant } from "@test/helpers";
-import { __queryLog, __resetDbStub, __setQueryResult, __writes } from "@test/fixtures/db_stub";
+import {
+  __queryLog,
+  __resetDbStub,
+  __setQueryResult,
+  __stubAccess,
+  __unscopedWrites,
+  __writes,
+} from "@test/fixtures/db_stub";
 
 const URL = "https://test.local/api/transactions/tx-1";
 const participants = [mkParticipant("u1"), mkParticipant("u2")];
@@ -99,40 +106,6 @@ describe("transaction PUT — basics", () => {
   });
 });
 
-describe("transaction PUT — a payment moves money between two people", () => {
-  // The transaction is found and the payer is a participant of its book; the
-  // stub lets the UPDATE through, so only the recipient can refuse the edit.
-  const payment = (splits: unknown[]) =>
-    validFields({ type: "pago", splitJson: JSON.stringify({ splits }) });
-
-  it("refuses to edit a transaction into a payment to its own payer, and writes nothing", async () => {
-    stubTxFound();
-    const ctx = userCtx(
-      formRequest(URL, payment([{ userId: "u1", percentage: 100, amount: 100 }])),
-    );
-    const res = await handler.PUT!(ctx as never);
-    assertEquals(res.status, 400);
-    assertEquals(await res.json(), { error: "El destinatario debe ser distinto del pagador" });
-    assertEquals(__writes(), []);
-  });
-
-  it("refuses a payment with no recipient", async () => {
-    stubTxFound();
-    const res = await handler.PUT!(userCtx(formRequest(URL, payment([]))) as never);
-    assertEquals(res.status, 400);
-    assertEquals(__writes(), []);
-  });
-
-  it("edits a payment from one participant to another", async () => {
-    stubTxFound();
-    const ctx = userCtx(
-      formRequest(URL, payment([{ userId: "u2", percentage: 100, amount: 100 }])),
-    );
-    const res = await handler.PUT!(ctx as never);
-    assertEquals(res.status, 200);
-  });
-});
-
 describe("transaction PUT — cross-reference validation (S7)", () => {
   it("rejects a userPaid that isn't a participant of the registry with 400", async () => {
     stubTxFound();
@@ -197,6 +170,66 @@ describe("transaction PUT — cross-reference validation (S7)", () => {
   it("updates and returns 200 when all references stay inside the registry", async () => {
     stubTxFound();
     const ctx = userCtx(formRequest(URL, validFields({ relatedTransactionId: "tx-2" })));
+    const res = await handler.PUT!(ctx as never);
+    assertEquals(res.status, 200);
+  });
+});
+
+describe("transaction PUT — the money rules of POST run on edits too", () => {
+  it("refuses an expense whose shares don't add up to its total, and writes nothing", async () => {
+    // $50 and $20 for a $100 expense would drop $30 of the book's money. The
+    // transaction is found and the stub lets the UPDATE through: only the
+    // sum rule can refuse it.
+    stubTxFound();
+    const ctx = userCtx(
+      formRequest(
+        URL,
+        validFields({
+          splitJson: JSON.stringify({
+            splits: [
+              { userId: "u1", percentage: 50, amount: 50 },
+              { userId: "u2", percentage: 50, amount: 20 },
+            ],
+          }),
+        }),
+      ),
+    );
+    const res = await handler.PUT!(ctx as never);
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: "El split debe sumar el monto total" });
+    assertEquals(__writes(), []);
+  });
+});
+
+describe("transaction PUT — a payment moves money between two people", () => {
+  // The transaction is found and the payer is a participant of its book; the
+  // stub lets the UPDATE through, so only the recipient can refuse the edit.
+  const payment = (splits: unknown[]) =>
+    validFields({ type: "pago", splitJson: JSON.stringify({ splits }) });
+
+  it("refuses to edit a transaction into a payment to its own payer, and writes nothing", async () => {
+    stubTxFound();
+    const ctx = userCtx(
+      formRequest(URL, payment([{ userId: "u1", percentage: 100, amount: 100 }])),
+    );
+    const res = await handler.PUT!(ctx as never);
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: "El destinatario debe ser distinto del pagador" });
+    assertEquals(__writes(), []);
+  });
+
+  it("refuses a payment with no recipient", async () => {
+    stubTxFound();
+    const res = await handler.PUT!(userCtx(formRequest(URL, payment([]))) as never);
+    assertEquals(res.status, 400);
+    assertEquals(__writes(), []);
+  });
+
+  it("edits a payment from one participant to another", async () => {
+    stubTxFound();
+    const ctx = userCtx(
+      formRequest(URL, payment([{ userId: "u2", percentage: 100, amount: 100 }])),
+    );
     const res = await handler.PUT!(ctx as never);
     assertEquals(res.status, 200);
   });
@@ -268,5 +301,58 @@ describe("transaction PUT — the book's line for leftover cents", () => {
     const body = await res.json();
     assertEquals(body.remainderQueue, ["u2", "u1"]);
     assertEquals(lineWrites()[0]?.params, ["r1", '["u2","u1"]']);
+  });
+});
+
+describe("transaction PUT — a transaction that is not the caller's", () => {
+  it("is refused, and nothing is written, when the caller is not in its book", async () => {
+    // The participants check passes because the book is the active one in
+    // the request; the store's own scope is what refuses the edit. The stub
+    // lets an unscoped write through.
+    __stubAccess("outsider", [txRow("tx-1", "r1")]);
+    const res = await handler.PUT!(userCtx(formRequest(URL, validFields())) as never);
+    assertEquals(res.status, 403);
+    assertEquals(__unscopedWrites(), []);
+  });
+});
+
+describe("transaction DELETE", () => {
+  const STAMP = "2026-12-07T10:00:00.000Z";
+  const deleteCtx = () => userCtx(new Request(URL, { method: "DELETE" }));
+  const deletes = () => __queryLog.filter((c) => c.text.startsWith("DELETE FROM transactions"));
+
+  it("returns 401 when there is no user, without touching the database", async () => {
+    const ctx = makeCtx({
+      req: new Request(URL, { method: "DELETE" }),
+      params: { id: "tx-1" },
+      locals: { user: null },
+    });
+    assertEquals((await handler.DELETE!(ctx as never)).status, 401);
+    assertEquals(__queryLog, []);
+  });
+
+  it("answers 404 when there is no such transaction, and leaves no trace", async () => {
+    // The DELETE matched nothing: the book's version must not move either.
+    __setQueryResult(() => ({ rows: [], rowCount: 0 }));
+    const res = await handler.DELETE!(deleteCtx() as never);
+    assertEquals(res.status, 404);
+    assertEquals(__unscopedWrites(), []);
+  });
+
+  it("answers 404 for a transaction in a book the user is not in, and writes nothing", async () => {
+    // The transaction is there for anyone to find; only the membership in
+    // the DELETE keeps it. The stub lets an unscoped statement through.
+    __stubAccess("outsider", [txRow("tx-1", "r-foreign")]);
+    const res = await handler.DELETE!(deleteCtx() as never);
+    assertEquals(res.status, 404);
+    assertEquals(__unscopedWrites(), []);
+  });
+
+  it("deletes for a member and returns the book's new version", async () => {
+    __stubAccess("member", [{ ...txRow("tx-1", "r1"), last_modified: STAMP }]);
+    const res = await handler.DELETE!(deleteCtx() as never);
+    assertEquals(res.status, 200);
+    assertEquals(await res.json(), { lastModified: STAMP });
+    assertEquals(deletes()[0]?.params, ["tx-1", "u1"]);
   });
 });

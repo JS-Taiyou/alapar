@@ -208,3 +208,82 @@ describe("verifySupabaseJwt", () => {
     assertEquals(fetchCount, 2);
   });
 });
+
+// The aud gate is the only thing standing between a correctly signed token
+// minted for a DIFFERENT audience and a session here, so every branch of
+// hasAuthenticatedAudience is pinned: only the literal "authenticated", or
+// an array containing it, may pass.
+describe("audience (aud) claim enforcement", () => {
+  it("rejects a correctly signed token minted for another audience", async () => {
+    const { pair, publicJwk } = await generateEs256Fixture();
+    const fetchImpl: typeof fetch = async () => Response.json({ keys: [publicJwk] });
+
+    const token = await signEs256Jwt(
+      pair.privateKey,
+      { alg: "ES256", kid: "kid-1", typ: "JWT" },
+      {
+        sub: "user-123",
+        iss: ISSUER,
+        aud: "other-app",
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+    );
+
+    assertEquals((await verifySupabaseJwt(token, SUPABASE_URL, { fetchImpl })).status, "invalid");
+  });
+
+  it("rejects a token with no aud claim", async () => {
+    const { pair, publicJwk } = await generateEs256Fixture();
+    const fetchImpl: typeof fetch = async () => Response.json({ keys: [publicJwk] });
+
+    const token = await signEs256Jwt(
+      pair.privateKey,
+      { alg: "ES256", kid: "kid-1", typ: "JWT" },
+      {
+        sub: "user-123",
+        iss: ISSUER,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+    );
+
+    assertEquals((await verifySupabaseJwt(token, SUPABASE_URL, { fetchImpl })).status, "invalid");
+  });
+
+  it("accepts an aud array containing authenticated", async () => {
+    const { pair, publicJwk } = await generateEs256Fixture();
+    const fetchImpl: typeof fetch = async () => Response.json({ keys: [publicJwk] });
+
+    const token = await signEs256Jwt(
+      pair.privateKey,
+      { alg: "ES256", kid: "kid-1", typ: "JWT" },
+      {
+        sub: "user-123",
+        iss: ISSUER,
+        aud: ["authenticated", "other"],
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+    );
+
+    const res = await verifySupabaseJwt(token, SUPABASE_URL, { fetchImpl });
+    assertEquals(res.status, "valid");
+    if (res.status === "valid") assertEquals(res.user.id, "user-123");
+  });
+
+  it("rejects an aud array without authenticated", async () => {
+    const { pair, publicJwk } = await generateEs256Fixture();
+    const fetchImpl: typeof fetch = async () => Response.json({ keys: [publicJwk] });
+
+    const token = await signEs256Jwt(
+      pair.privateKey,
+      { alg: "ES256", kid: "kid-1", typ: "JWT" },
+      {
+        sub: "user-123",
+        iss: ISSUER,
+        aud: ["other", "another"],
+        exp: Math.floor(Date.now() / 1000) + 3600,
+      },
+    );
+
+    assertEquals((await verifySupabaseJwt(token, SUPABASE_URL, { fetchImpl })).status, "invalid");
+  });
+});

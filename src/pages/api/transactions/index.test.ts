@@ -10,6 +10,7 @@ import { beforeEach, describe, it } from "@test/compat";
 import * as handler from "./index";
 import { formRequest, makeCtx, mkParticipant } from "@test/helpers";
 import { __queryLog, __resetDbStub, __setQueryResult, __writes } from "@test/fixtures/db_stub";
+import { FREE_LIMITS } from "@/lib/entitlements";
 
 const URL = "https://test.local/api/transactions";
 const participants = [mkParticipant("u1"), mkParticipant("u2")];
@@ -105,6 +106,29 @@ describe("transactions POST — field validation", () => {
     const ctx = userCtx(formRequest(URL, validFields({ splitJson: "not-json" })));
     const res = await handler.POST!(ctx as never);
     assertEquals(res.status, 400);
+  });
+
+  it("rejects an expense whose shares don't add up to its total, and writes nothing", async () => {
+    // $50 and $20 for a $100 expense: $30 of the book's money would go
+    // missing from the balances. The stub would let the INSERT through.
+    __setQueryResult(() => ({ rows: [{ id: "tx-new", registry_id: "r1" }] }));
+    const ctx = userCtx(
+      formRequest(
+        URL,
+        validFields({
+          splitJson: JSON.stringify({
+            splits: [
+              { userId: "u1", percentage: 50, amount: 50 },
+              { userId: "u2", percentage: 50, amount: 20 },
+            ],
+          }),
+        }),
+      ),
+    );
+    const res = await handler.POST!(ctx as never);
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: "El split debe sumar el monto total" });
+    assertEquals(__writes(), []);
   });
 });
 
@@ -358,5 +382,68 @@ describe("transactions POST — the book's line for leftover cents", () => {
     );
     assertEquals(storedSplit(), JSON.parse(twoWay));
     assertEquals("remainderQueue" in (await res.json()), false);
+  });
+});
+
+describe("transactions POST — the free plan's cap on templates", () => {
+  const FREE = [{ plan: "free", sub_status: null, grace_until: null, current_period_end: null }];
+  const PRO = [{ plan: "pro", sub_status: "active", grace_until: null, current_period_end: null }];
+
+  /** The book's plan and its template count; everything else lets a create through. */
+  function templates(planRows: Record<string, unknown>[], activeTemplates: number) {
+    __setQueryResult((text) => {
+      if (text.includes("registry_subscriptions")) return { rows: planRows };
+      if (text.includes("count(DISTINCT recurring_group_id)")) {
+        return { rows: [{ cnt: activeTemplates }] };
+      }
+      if (text.includes("SELECT 1 FROM registry_members")) return { rows: [{ exists: 1 }] };
+      if (text.includes("INSERT INTO transactions"))
+        return { rows: [{ id: "tx-new", registry_id: "r1" }] };
+      if (text.includes("SELECT last_modified FROM registries")) {
+        return { rows: [{ last_modified: "2026-06-01T00:00:00.000Z" }] };
+      }
+      return { rows: [], rowCount: 1 };
+    });
+  }
+
+  const post = (fields: Record<string, string>) =>
+    handler.POST!(userCtx(formRequest(URL, validFields(fields))) as never);
+
+  const toSomeoneElse = {
+    type: "pago",
+    splitJson: JSON.stringify({ splits: [{ userId: "u2", percentage: 100, amount: 100 }] }),
+  };
+
+  it("refuses a new template at the cap, and writes nothing", async () => {
+    templates(FREE, FREE_LIMITS.maxActiveTemplates);
+    const newTemplates: Record<string, string>[] = [
+      { type: "recurrente" },
+      { type: "parcialidad", installmentCurrent: "1", installmentTotal: "6" },
+    ];
+    for (const fields of newTemplates) {
+      const res = await post(fields);
+      assertEquals(
+        [res.status, await res.json()],
+        [402, { code: "upgrade_required", reason: "templates" }],
+      );
+    }
+    assertEquals(__writes(), []);
+  });
+
+  it("allows the one below the cap", async () => {
+    templates(FREE, FREE_LIMITS.maxActiveTemplates - 1);
+    assertEquals((await post({ type: "recurrente" })).status, 200);
+  });
+
+  it("does not limit a Pro book", async () => {
+    templates(PRO, FREE_LIMITS.maxActiveTemplates);
+    assertEquals((await post({ type: "recurrente" })).status, 200);
+  });
+
+  it("never counts a one-off expense or a payment as a template", async () => {
+    templates(FREE, FREE_LIMITS.maxActiveTemplates);
+    for (const fields of [{ type: "unico" }, toSomeoneElse]) {
+      assertEquals((await post(fields)).status, 200);
+    }
   });
 });

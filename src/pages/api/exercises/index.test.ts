@@ -10,7 +10,9 @@ import { assertEquals } from "@test/compat";
 import { beforeEach, describe, it } from "@test/compat";
 import * as handler from "./index";
 import { jsonRequest, makeCtx } from "@test/helpers";
-import { __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
+import { __queryLog, __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
+import { FREE_LIMITS } from "@/lib/entitlements";
+import { clearAll as clearServerCache } from "@/lib/server-cache";
 
 const URL = "https://test.local/api/exercises";
 
@@ -322,5 +324,81 @@ describe("exercises GET — history summary, totals, and plan gating", () => {
     assertEquals(body.exercises.length, 1);
     assertEquals(body.exercises[0].id, "ex-new");
     assertEquals(body.personalTotals["ex-new"], 50);
+  });
+});
+
+describe("exercises GET — how many closed cuts a plan can see", () => {
+  beforeEach(() => clearServerCache());
+
+  const cut = (id: string) => ({
+    id,
+    registry_id: "r2",
+    start_date: "2026-09-01T00:00:00Z",
+    end_date: "2026-09-30T00:00:00Z",
+    transaction_count: 1,
+    total_amount: "100.00",
+  });
+  const threeCuts = [cut("ex-3"), cut("ex-2"), cut("ex-1")];
+  const FREE = [{ plan: "free", sub_status: null, grace_until: null, current_period_end: null }];
+  const PRO = [{ plan: "pro", sub_status: "active", grace_until: null, current_period_end: null }];
+
+  // r2 is the member's but not the one they have open, so the route reads
+  // its plan from the database instead of the request's state.
+  function otherBookCtx() {
+    const stamp = new Date("2026-12-01T12:00:00.000Z");
+    return makeCtx({
+      req: new Request(`${URL}?registryId=r2`),
+      locals: {
+        user: { id: "u1" } as never,
+        activeRegistry: { id: "r1", lastModified: stamp } as never,
+        registries: [
+          { id: "r1", lastModified: stamp } as never,
+          { id: "r2", lastModified: stamp } as never,
+        ],
+      },
+    });
+  }
+
+  /** What the member is shown: the plan, the cuts, and how many are held back. */
+  async function shown(cuts: Record<string, unknown>[], planRows: Record<string, unknown>[]) {
+    __setQueryResult((text) => {
+      if (text.includes("FROM exercises")) return { rows: cuts };
+      if (text.includes("registry_subscriptions")) return { rows: planRows };
+      return { rows: [] };
+    });
+    const res = await handler.GET!(otherBookCtx() as never);
+    assertEquals(res.status, 200);
+    const body = await res.json();
+    return {
+      isPro: body.isPro as boolean,
+      cuts: (body.exercises as { id: string }[]).map((e) => e.id),
+      locked: body.lockedCount as number | null,
+    };
+  }
+
+  it("on the free plan, only the latest cut, and how many more there are", async () => {
+    assertEquals(await shown(threeCuts, FREE), {
+      isPro: false,
+      cuts: ["ex-3"],
+      locked: 2,
+    });
+    // The held-back cuts are not added up either: nothing of them is read.
+    assertEquals(__queryLog.find((q) => q.text.includes("FROM transactions"))?.params, [["ex-3"]]);
+  });
+
+  it("on Pro, every cut and nothing held back", async () => {
+    assertEquals(await shown(threeCuts, PRO), {
+      isPro: true,
+      cuts: ["ex-3", "ex-2", "ex-1"],
+      locked: null,
+    });
+  });
+
+  it("on the free plan at exactly its limit, all of them and nothing held back", async () => {
+    assertEquals(await shown(threeCuts.slice(0, FREE_LIMITS.maxClosedExercisesVisible), FREE), {
+      isPro: false,
+      cuts: ["ex-3"],
+      locked: null,
+    });
   });
 });
