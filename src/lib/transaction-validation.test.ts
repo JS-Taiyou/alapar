@@ -108,17 +108,19 @@ describe("parseTransactionForm — rejected", () => {
   });
 
   it("rejects negative split amounts", () => {
+    // The shares add up to the total and carry valid percentages: only the
+    // sign of the amount can refuse this split.
     const result = parseTransactionForm(
       form({
         splitJson: JSON.stringify({
           splits: [
-            { userId: "u1", percentage: 120, amount: 120 },
-            { userId: "u2", percentage: -20, amount: -20 },
+            { userId: "u1", percentage: 50, amount: -5 },
+            { userId: "u2", percentage: 50, amount: 105 },
           ],
         }),
       }),
     );
-    assertEquals(result.ok, false);
+    assertEquals(result, { ok: false, error: "Monto inválido en el split" });
   });
 
   it("rejects a non-numeric split amount", () => {
@@ -191,6 +193,49 @@ describe("parseTransactionForm — rejected", () => {
       ).ok,
       false,
     );
+  });
+});
+
+describe("parseTransactionForm — who a payment moves money between", () => {
+  const selfPayment = { ok: false, error: "El destinatario debe ser distinto del pagador" };
+
+  // Everything else about these forms is valid: a description, an amount, a
+  // payer. Only the recipient can refuse them.
+  const paymentForm = (type: string, splits: unknown[]) =>
+    form({ type, splitJson: JSON.stringify({ splits }) });
+
+  for (const type of ["pago", "ajuste"]) {
+    it(`rejects a ${type} to the payer themselves`, () => {
+      // The payer would be credited with nobody debited across: the amount
+      // would be minted.
+      const result = parseTransactionForm(
+        paymentForm(type, [{ userId: "u1", percentage: 100, amount: 100 }]),
+      );
+      assertEquals(result, selfPayment);
+    });
+
+    it(`rejects a ${type} with no recipient`, () => {
+      assertEquals(parseTransactionForm(paymentForm(type, [])), selfPayment);
+    });
+
+    it(`rejects a ${type} with more than one recipient`, () => {
+      // Only the first entry is debited; a second one is money that looks
+      // moved and is not.
+      const result = parseTransactionForm(
+        paymentForm(type, [
+          { userId: "u2", percentage: 100, amount: 100 },
+          { userId: "u3", percentage: 0, amount: 0 },
+        ]),
+      );
+      assertEquals(result, selfPayment);
+    });
+  }
+
+  it("accepts an ajuste from one person to another", () => {
+    const result = parseTransactionForm(
+      paymentForm("ajuste", [{ userId: "u2", percentage: 100, amount: 100 }]),
+    );
+    assertEquals(result.ok, true);
   });
 });
 

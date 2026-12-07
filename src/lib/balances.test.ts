@@ -145,17 +145,27 @@ describe("computeDeltas — pago (direct payment)", () => {
     assertEquals(deltaFor(deltas, "B"), -49.98);
   });
 
-  it("produces a single delta when payer pays themselves (degenerate)", () => {
+  it("moves nothing when the payer is also the recipient", () => {
+    // A payment to yourself is not a transfer. Crediting the payer with
+    // nobody debited across would mint the amount, and the book would no
+    // longer add up.
     const tx = mkTx({
       type: "pago",
       userPaid: "A",
       originalAmount: 10,
       splits: [{ userId: "A", amount: 10 }],
     });
-    const deltas = computeDeltas(tx);
-    // Payer is credited, recipient is the same person — net should be single +10.
-    assertEquals(deltas.length, 1);
-    assertEquals(deltas[0], { userId: "A", amount: 10 });
+    assertEquals(computeDeltas(tx), []);
+  });
+
+  it("moves nothing when there is no recipient", () => {
+    const tx = mkTx({
+      type: "ajuste",
+      userPaid: "A",
+      originalAmount: 10,
+      splits: [],
+    });
+    assertEquals(computeDeltas(tx), []);
   });
 });
 
@@ -243,7 +253,10 @@ describe("computeDeltas vs calculateBalance consistency", () => {
 
   it("deltas for a transaction always sum to zero (double-entry balance)", () => {
     // For every transaction type, the sum of all deltas must be zero —
-    // what one user gains, others lose. This is the double-entry invariant.
+    // what one user gains, others lose. This is the double-entry invariant,
+    // and it holds for a payment with nobody across just as well: it has no
+    // deltas to sum.
+    const payments = ["pago", "ajuste"] as const;
     for (const tx of [
       mkTx({
         type: "unico",
@@ -271,12 +284,22 @@ describe("computeDeltas vs calculateBalance consistency", () => {
         originalAmount: 49.98,
         splits: [{ userId: "B", amount: 49.98 }],
       }),
+      mkTx({
+        type: "ajuste",
+        userPaid: "C",
+        originalAmount: 0.07,
+        splits: [{ userId: "A", amount: 0.07 }],
+      }),
+      ...payments.flatMap((type) => [
+        mkTx({ type, userPaid: "A", originalAmount: 10, splits: [{ userId: "A", amount: 10 }] }),
+        mkTx({ type, userPaid: "A", originalAmount: 10, splits: [] }),
+      ]),
     ]) {
       const sum = computeDeltas(tx).reduce((s, d) => s + d.amount, 0);
       assertEquals(
         Math.abs(sum) < 0.01,
         true,
-        `Transaction ${tx.id} deltas sum to ${sum}, expected ~0`,
+        `Transaction ${tx.id} (${tx.type}) deltas sum to ${sum}, expected ~0`,
       );
     }
   });

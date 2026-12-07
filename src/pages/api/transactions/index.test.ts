@@ -9,7 +9,7 @@ import { assertEquals } from "@test/compat";
 import { beforeEach, describe, it } from "@test/compat";
 import * as handler from "./index";
 import { formRequest, makeCtx, mkParticipant } from "@test/helpers";
-import { __queryLog, __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
+import { __queryLog, __resetDbStub, __setQueryResult, __writes } from "@test/fixtures/db_stub";
 
 const URL = "https://test.local/api/transactions";
 const participants = [mkParticipant("u1"), mkParticipant("u2")];
@@ -123,6 +123,46 @@ describe("transactions POST — happy path", () => {
     const ctx = userCtx(formRequest(URL, validFields()));
     const res = await handler.POST!(ctx as never);
     assertEquals(res.status, 403);
+  });
+});
+
+describe("transactions POST — a payment moves money between two people", () => {
+  // Everything else about these forms is valid and the payer is a participant
+  // of the book, so nothing but the recipient can refuse them. The stub lets
+  // every write through: the request would succeed if the rule let it.
+  const payment = (type: string, splits: unknown[]) =>
+    validFields({ type, splitJson: JSON.stringify({ splits }) });
+  const refused = { error: "El destinatario debe ser distinto del pagador" };
+
+  async function refusedByServer(fields: Record<string, string>) {
+    __setQueryResult(() => ({ rows: [{ id: "tx-new", registry_id: "r1" }] }));
+    const res = await handler.POST!(userCtx(formRequest(URL, fields)) as never);
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), refused);
+    assertEquals(__writes(), []);
+  }
+
+  it("refuses a payment to the payer themselves, which would mint the amount", async () => {
+    // The payer is credited and nobody is debited: the book gains money.
+    await refusedByServer(payment("pago", [{ userId: "u1", percentage: 100, amount: 100 }]));
+  });
+
+  it("refuses a payment with no recipient", async () => {
+    await refusedByServer(payment("pago", []));
+  });
+
+  it("refuses an adjustment to the payer themselves", async () => {
+    await refusedByServer(payment("ajuste", [{ userId: "u1", percentage: 100, amount: 100 }]));
+  });
+
+  it("creates a payment from one participant to another", async () => {
+    __setQueryResult(() => ({ rows: [{ id: "tx-new", registry_id: "r1" }] }));
+    const res = await handler.POST!(
+      userCtx(
+        formRequest(URL, payment("pago", [{ userId: "u2", percentage: 100, amount: 100 }])),
+      ) as never,
+    );
+    assertEquals(res.status, 200);
   });
 });
 

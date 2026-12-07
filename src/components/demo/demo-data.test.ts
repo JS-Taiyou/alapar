@@ -62,7 +62,17 @@ describe("demo seed data", () => {
     for (const b of books) {
       for (const t of b.snapshot.transactions) {
         if (t.type === "pago" || t.type === "ajuste") {
+          const [recipient] = t.splitJson.splits;
           assertEquals(t.splitJson.splits.length, 1, `${t.id}: a payment has one recipient`);
+          // A payment is money from one person to another. One that goes
+          // back to its own payer is money out of nothing, which the server
+          // refuses on save (parseTransactionForm).
+          assert(recipient.userId !== t.userPaid, `${t.id}: the payment goes to its own payer`);
+          assertEquals(
+            cents(recipient.amount),
+            cents(t.originalAmount),
+            `${t.id}: the recipient's share is not the payment`,
+          );
           continue;
         }
         const shares = t.splitJson.splits.reduce((sum, s) => sum + s.amount, 0);

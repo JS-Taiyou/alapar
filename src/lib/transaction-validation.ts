@@ -157,8 +157,14 @@ export function parseTransactionForm(form: FormData): ParseTransactionFormResult
 
   // Balance-integrity invariant: for expenses, the split shares must account
   // for the whole transaction (within rounding tolerance). Payments/adjustments
-  // only use splits[0] as the recipient, so no sum applies there.
-  if (type === "unico" || type === "parcialidad" || type === "recurrente") {
+  // only use splits[0] as the recipient, so no sum applies there — but the
+  // payer's credit needs a debit across from it: a payment to yourself, or to
+  // nobody, would mint the amount.
+  if (type === "pago" || type === "ajuste") {
+    if (splitJson.splits.length !== 1 || splitJson.splits[0].userId === userPaid) {
+      return { ok: false, error: "El destinatario debe ser distinto del pagador" };
+    }
+  } else if (type === "unico" || type === "parcialidad" || type === "recurrente") {
     const splitSum = splitJson.splits.reduce((s, sp) => s + sp.amount, 0);
     const tolerance = splitSumTolerance(splitJson.splits.length);
     if (Math.abs(splitSum - originalAmount) > tolerance) {

@@ -8,7 +8,7 @@ import { assertEquals } from "@test/compat";
 import { beforeEach, describe, it } from "@test/compat";
 import * as handler from "./[id]";
 import { formRequest, makeCtx, mkParticipant } from "@test/helpers";
-import { __queryLog, __resetDbStub, __setQueryResult } from "@test/fixtures/db_stub";
+import { __queryLog, __resetDbStub, __setQueryResult, __writes } from "@test/fixtures/db_stub";
 
 const URL = "https://test.local/api/transactions/tx-1";
 const participants = [mkParticipant("u1"), mkParticipant("u2")];
@@ -96,6 +96,40 @@ describe("transaction PUT — basics", () => {
     const ctx = userCtx(formRequest(URL, validFields()));
     const res = await handler.PUT!(ctx as never);
     assertEquals(res.status, 404);
+  });
+});
+
+describe("transaction PUT — a payment moves money between two people", () => {
+  // The transaction is found and the payer is a participant of its book; the
+  // stub lets the UPDATE through, so only the recipient can refuse the edit.
+  const payment = (splits: unknown[]) =>
+    validFields({ type: "pago", splitJson: JSON.stringify({ splits }) });
+
+  it("refuses to edit a transaction into a payment to its own payer, and writes nothing", async () => {
+    stubTxFound();
+    const ctx = userCtx(
+      formRequest(URL, payment([{ userId: "u1", percentage: 100, amount: 100 }])),
+    );
+    const res = await handler.PUT!(ctx as never);
+    assertEquals(res.status, 400);
+    assertEquals(await res.json(), { error: "El destinatario debe ser distinto del pagador" });
+    assertEquals(__writes(), []);
+  });
+
+  it("refuses a payment with no recipient", async () => {
+    stubTxFound();
+    const res = await handler.PUT!(userCtx(formRequest(URL, payment([]))) as never);
+    assertEquals(res.status, 400);
+    assertEquals(__writes(), []);
+  });
+
+  it("edits a payment from one participant to another", async () => {
+    stubTxFound();
+    const ctx = userCtx(
+      formRequest(URL, payment([{ userId: "u2", percentage: 100, amount: 100 }])),
+    );
+    const res = await handler.PUT!(ctx as never);
+    assertEquals(res.status, 200);
   });
 });
 

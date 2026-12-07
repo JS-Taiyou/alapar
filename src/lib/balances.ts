@@ -15,6 +15,7 @@
  * For payments/adjustments (`pago`, `ajuste`):
  *   - payer: `+originalAmount`
  *   - recipient (first split entry): `-originalAmount`
+ *   - a payment whose recipient is the payer, or nobody, moves nothing
  */
 
 import type { Transaction } from "./types";
@@ -38,16 +39,16 @@ export function computeDeltas(tx: Transaction): BalanceDelta[] {
 
   if (tx.type === "pago" || tx.type === "ajuste") {
     const amountCents = toCents(tx.originalAmount);
-    // Payer is credited the full amount.
-    deltas.push({ userId: tx.userPaid, amount: fromCents(amountCents) });
-    // Recipient (first split entry) is debited.
+    // A payment is a transfer between two people. With no recipient but the
+    // payer there is nobody to debit, and the credit alone would mint the
+    // amount: nothing moves. `parseTransactionForm` refuses such a split; this
+    // is the second lock on the same door.
     const recipient = tx.splitJson?.splits?.[0];
-    if (recipient && recipient.userId !== tx.userPaid) {
-      deltas.push({
-        userId: recipient.userId,
-        amount: fromCents(-amountCents),
-      });
+    if (!recipient || recipient.userId === tx.userPaid) {
+      return [];
     }
+    deltas.push({ userId: tx.userPaid, amount: fromCents(amountCents) });
+    deltas.push({ userId: recipient.userId, amount: fromCents(-amountCents) });
     return deltas;
   }
 
