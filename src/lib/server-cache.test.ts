@@ -50,6 +50,14 @@ describe("getUserActiveRegistry / setUserActiveRegistry", () => {
     assertEquals(getUserActiveRegistry("u1"), "reg-a");
     assertEquals(getUserActiveRegistry("u2"), "reg-b");
   });
+
+  it("forgets every user's active registry on clearAll", () => {
+    setUserActiveRegistry("u1", "reg-a");
+    setUserActiveRegistry("u2", "reg-b");
+    clearAll();
+    assertEquals(getUserActiveRegistry("u1"), null);
+    assertEquals(getUserActiveRegistry("u2"), null);
+  });
 });
 
 describe("invalidateRegistry", () => {

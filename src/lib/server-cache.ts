@@ -66,6 +66,7 @@ export function clearAll(): void {
   cache.clear();
   transactionCountsCache.clear();
   exercisePersonalTotalsCache.clear();
+  userActiveRegistries.clear();
 }
 
 export async function getStamp(registryId: string): Promise<string | null> {
