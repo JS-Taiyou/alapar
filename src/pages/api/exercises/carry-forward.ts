@@ -1,3 +1,4 @@
+import { afterResponse } from "@/lib/background";
 import { bumpRegistryVersion } from "@/lib/registry-version";
 import type { APIRoute } from "astro";
 import { batchCloneTransactions, getTransactionsByIds } from "@/lib/store";
@@ -69,6 +70,11 @@ export const POST: APIRoute = async (ctx) => {
     userId,
   );
 
-  void bumpRegistryVersion(cloned[0]?.registry_id ?? "");
+  // A batch may span several of the caller's books, and the store stamps
+  // each one: mirror each too, or the other books' members keep polling a
+  // version that never moves.
+  for (const registryId of new Set(cloned.map((tx) => tx.registry_id))) {
+    afterResponse(ctx, bumpRegistryVersion(registryId));
+  }
   return Response.json({ created: cloned.length });
 };

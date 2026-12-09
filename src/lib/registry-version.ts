@@ -6,13 +6,14 @@ import { getRegistryStamp } from "./store";
  * polling sync (retired Supabase Realtime).
  *
  * Mutating endpoints call {@link bumpRegistryVersion} AFTER their transaction
- * commits: it reads the registry's authoritative `last_modified` from
- * Postgres and mirrors it to KV. Clients poll GET /api/version/<rid> (a KV
- * read — no Postgres, no Supabase, ~ms) and only run the full stamp-gated
- * sync when the mirrored version differs from the `lastModified` they
- * already hold. Because both sides are Postgres-sourced, a client's own
- * mutation (which hands it the new stamp via onServerStamp) matches the
- * mirror immediately — no self-triggered refetch.
+ * commits — handed to `afterResponse` (src/lib/background.ts), because the
+ * write has to outlive the request that triggered it: it reads the registry's
+ * authoritative `last_modified` from Postgres and mirrors it to KV. Clients
+ * poll GET /api/version/<rid> (a KV read — no Postgres, no Supabase, ~ms) and
+ * only run the full stamp-gated sync when the mirrored version differs from
+ * the `lastModified` they already hold. Because both sides are
+ * Postgres-sourced, a client's own mutation (which hands it the new stamp via
+ * onServerStamp) matches the mirror immediately — no self-triggered refetch.
  *
  * The KV namespace is registered per-isolate by the middleware (same
  * pattern as the Hyperdrive connection string); without registration this
@@ -37,7 +38,10 @@ export function versionNamespaceRegistered(): boolean {
   return kvNamespace !== null;
 }
 
-/** Mirror the registry's current Postgres stamp into KV. Fire-and-forget. */
+/**
+ * Mirror the registry's current Postgres stamp into KV. Only useful behind
+ * `afterResponse` — on its own the write is cancelled with the response.
+ */
 export async function bumpRegistryVersion(registryId: string): Promise<void> {
   if (!kvNamespace) return;
   try {

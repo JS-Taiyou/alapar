@@ -1,3 +1,4 @@
+import { afterResponse } from "@/lib/background";
 import { bumpRegistryVersion } from "@/lib/registry-version";
 import type { APIRoute } from "astro";
 import { query } from "@/lib/db";
@@ -122,7 +123,7 @@ export const POST: APIRoute = async (ctx) => {
     };
 
     invalidateRegistry(registryId);
-    void bumpRegistryVersion(registryId);
+    afterResponse(ctx, bumpRegistryVersion(registryId));
 
     const exercise = {
       id: row.out_exercise_id,

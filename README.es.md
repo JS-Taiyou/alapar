@@ -160,7 +160,7 @@ npm run db:seed    # aplica db/seed.sql (usuarios y registros demo)
 ## Pruebas
 
 ```bash
-npm test           # suite Vitest (685 pruebas, BD simulada — sin DATABASE_URL)
+npm test           # suite Vitest (699 pruebas, BD simulada — sin DATABASE_URL)
 ```
 
 La suite cubre el motor de saldos y repartos (las partes siempre suman el

@@ -11,6 +11,18 @@
  * logic that reaches a store function is testable too.
  */
 import type { APIContext } from "astro";
+import { vi } from "vite-plus/test";
+
+/** A KV namespace that answers reads from what was put into it. */
+export function mkKv() {
+  const store = new Map<string, string>();
+  return {
+    put: vi.fn(async (key: string, value: string) => {
+      store.set(key, value);
+    }),
+    get: vi.fn(async (key: string) => store.get(key) ?? null),
+  };
+}
 
 /**
  * A minimal Astro endpoint context. Cast to `APIContext` at the call site —

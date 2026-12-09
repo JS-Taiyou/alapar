@@ -7,6 +7,7 @@ import {
   getTransactionsByIds,
   getUsers,
 } from "@/lib/store";
+import { afterResponse } from "@/lib/background";
 import { getCachedTransactions, getStamp, invalidateRegistry } from "@/lib/server-cache";
 import { bumpRegistryVersion } from "@/lib/registry-version";
 import { countActiveTemplates, getRegistryPlan, upgradeRequired } from "@/lib/entitlements";
@@ -165,7 +166,7 @@ export const POST: APIRoute = async (ctx) => {
   // comes back for the same reason: the form predicts the next leftover cent
   // with it, and no refetch is coming to deliver it.
   const lastModified = await getStamp(registryId);
-  void bumpRegistryVersion(tx.registry_id);
+  afterResponse(ctx, bumpRegistryVersion(tx.registry_id));
   return Response.json({
     ...tx,
     lastModified,

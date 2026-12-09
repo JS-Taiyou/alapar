@@ -1,3 +1,4 @@
+import { afterResponse } from "@/lib/background";
 import { bumpRegistryVersion } from "@/lib/registry-version";
 import type { APIRoute } from "astro";
 import { createEntity, getEntities, normalizeEntityKind } from "@/lib/store";
@@ -67,7 +68,7 @@ export const POST: APIRoute = async (ctx) => {
   }
 
   invalidateRegistry(activeRegistryId);
-  void bumpRegistryVersion(activeRegistryId);
+  afterResponse(ctx, bumpRegistryVersion(activeRegistryId));
 
   const { entity, lastModified } = created;
   return Response.json(

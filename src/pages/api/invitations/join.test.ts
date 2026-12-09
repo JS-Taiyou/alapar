@@ -3,11 +3,12 @@
  * client can act on, in the caller's language; a successful join; and the
  * refusals that must never write a member row.
  */
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import * as handler from "./join";
 import { FREE_LIMITS } from "@/lib/entitlements";
 import { t, type Locale } from "@/lib/i18n";
-import { asApiContext, jsonBody, jsonRequest, makeCtx, mkUser } from "@test/helpers";
+import { setVersionNamespace } from "@/lib/registry-version";
+import { asApiContext, jsonBody, jsonRequest, makeCtx, mkKv, mkUser } from "@test/helpers";
 import { __queryLog, __resetDbStub, __setQueryResult, __writes } from "@test/fixtures/db_stub";
 
 const URL = "https://test.local/api/invitations/join";
@@ -32,6 +33,9 @@ function book(members: number, invitation: Record<string, unknown> | null) {
     }
     if (text.includes("UPDATE invitations SET current_uses")) {
       return { rows: [{ id: "inv-1" }], rowCount: 1 };
+    }
+    if (text.includes("SELECT last_modified FROM registries")) {
+      return { rows: [{ last_modified: "2026-12-09T20:00:00.000Z" }] };
     }
     return { rows: [], rowCount: 1 };
   });
@@ -73,6 +77,29 @@ describe("POST /api/invitations/join — a full free book", () => {
         .find((w) => w.text.includes("INSERT INTO registry_members"))
         ?.params.includes("u2"),
     ).toBe(true);
+  });
+
+  it("hands the joined book's new version to waitUntil, so its other members learn of the newcomer", async () => {
+    // The version poll answers from the KV mirror: a stamp change that is
+    // never mirrored is one the book's other members never hear about.
+    book(FREE_LIMITS.maxMembers - 1, invitation());
+    const kv = mkKv();
+    setVersionNamespace(kv);
+    const waitUntil = vi.fn();
+    const ctx = asApiContext(
+      makeCtx({
+        req: jsonRequest(URL, { code: "ABCD1234" }),
+        locals: {
+          user: { ...mkUser("u3"), pro: null },
+          locale: "es",
+          cfContext: { waitUntil } as never,
+        },
+      }),
+    );
+    expect((await handler.POST(ctx)).status).toBe(200);
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    await waitUntil.mock.calls[0][0];
+    expect(kv.put).toHaveBeenCalledExactlyOnceWith("alapar-ver:r1", "2026-12-09T20:00:00.000Z");
   });
 });
 

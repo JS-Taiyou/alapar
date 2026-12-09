@@ -6,11 +6,12 @@
  * calls run against the stubbed query.
  */
 import { assertEquals } from "@test/compat";
-import { beforeEach, describe, it } from "@test/compat";
+import { beforeEach, describe, expect, it, vi } from "@test/compat";
 import * as handler from "./index";
-import { formRequest, makeCtx, mkParticipant } from "@test/helpers";
+import { formRequest, makeCtx, mkKv, mkParticipant } from "@test/helpers";
 import { __queryLog, __resetDbStub, __setQueryResult, __writes } from "@test/fixtures/db_stub";
 import { FREE_LIMITS } from "@/lib/entitlements";
+import { setVersionNamespace } from "@/lib/registry-version";
 
 const URL = "https://test.local/api/transactions";
 const participants = [mkParticipant("u1"), mkParticipant("u2")];
@@ -159,6 +160,40 @@ describe("transactions POST — happy path", () => {
       splits: [{ userId: "u1", percentage: 100, amount: 100 }],
     });
     assertEquals(insert!.params[13], "u1");
+  });
+
+  it("hands the version mirror to waitUntil, so the write outlives the response", async () => {
+    // Workers cancels whatever is still pending when the response leaves: a
+    // mirror write the handler merely fires is lost before it reaches KV.
+    __setQueryResult((text) => {
+      if (text.includes("SELECT 1 FROM registry_members")) return { rows: [{ exists: true }] };
+      if (text.includes("INSERT INTO transactions")) {
+        return { rows: [{ id: "tx-new", registry_id: "r1" }] };
+      }
+      if (text.includes("SELECT last_modified FROM registries")) {
+        return { rows: [{ last_modified: "2024-06-01T00:00:00Z" }] };
+      }
+      return { rows: [] };
+    });
+    const kv = mkKv();
+    setVersionNamespace(kv);
+    const waitUntil = vi.fn();
+    const ctx = makeCtx({
+      req: formRequest(URL, validFields()),
+      locals: {
+        user: { id: "u1" } as never,
+        activeRegistry: { id: "r1", name: "R" } as never,
+        participants,
+        cfContext: { waitUntil } as never,
+      },
+    });
+    const res = await handler.POST!(ctx as never);
+    assertEquals(res.status, 200);
+
+    // Exactly one piece of background work, and it is the mirror.
+    expect(waitUntil).toHaveBeenCalledTimes(1);
+    await waitUntil.mock.calls[0][0];
+    expect(kv.put).toHaveBeenCalledExactlyOnceWith("alapar-ver:r1", "2024-06-01T00:00:00.000Z");
   });
 
   it("returns 403 when the user is not a member of the registry", async () => {

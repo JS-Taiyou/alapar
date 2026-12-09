@@ -1,3 +1,4 @@
+import { afterResponse } from "@/lib/background";
 import { bumpRegistryVersion } from "@/lib/registry-version";
 import type { APIRoute } from "astro";
 import { deleteEntity, normalizeEntityKind, updateEntity } from "@/lib/store";
@@ -55,7 +56,7 @@ export const PUT: APIRoute = async (ctx) => {
   }
 
   invalidateRegistry(registryId);
-  void bumpRegistryVersion(registryId);
+  afterResponse(ctx, bumpRegistryVersion(registryId));
 
   const { entity, lastModified } = updated;
   return Response.json({
@@ -91,7 +92,7 @@ export const DELETE: APIRoute = async (ctx) => {
   }
 
   invalidateRegistry(registryId);
-  void bumpRegistryVersion(registryId);
+  afterResponse(ctx, bumpRegistryVersion(registryId));
 
   const headers = new Headers();
   if (lastModified) headers.set("X-Registry-Stamp", lastModified);

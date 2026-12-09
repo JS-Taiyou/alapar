@@ -123,6 +123,11 @@ async function deleteTransactionBalances(transactionId: string, q: QueryFn = que
  * change — every cache would then conclude "fresh" and keep serving
  * pre-mutation rows. Sharing the transaction makes data + stamp commit
  * atomically.
+ *
+ * An endpoint that reaches a stamp change must also mirror it once the
+ * mutation has committed (`afterResponse(ctx, bumpRegistryVersion(id))`):
+ * the version poll answers from that mirror, so an unmirrored change is one
+ * the book's other members never hear about.
  */
 export async function touchRegistryStamp(registryId: string, q: QueryFn = query): Promise<void> {
   await q("UPDATE registries SET last_modified = NOW() WHERE id = $1", [registryId]);
