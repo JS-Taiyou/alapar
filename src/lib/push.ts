@@ -42,6 +42,11 @@ export function shouldSendPush(
   return now - lastPush >= cooldown;
 }
 
+/**
+ * Notify a registry's other members. Callers hand the returned promise to
+ * `afterResponse`: the push service's answer — and the cleanup of a
+ * subscription it rejects — only ever arrives once the response is gone.
+ */
 export async function sendPushToRegistry(
   registryId: string,
   payload: PushPayload,

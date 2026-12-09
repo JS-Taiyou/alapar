@@ -5,7 +5,7 @@
  * inside the same registry.
  */
 import { assertEquals } from "@test/compat";
-import { beforeEach, describe, it } from "@test/compat";
+import { beforeEach, describe, expect, it, vi } from "@test/compat";
 import * as handler from "./[id]";
 import { formRequest, makeCtx, mkParticipant } from "@test/helpers";
 import {
@@ -103,6 +103,28 @@ describe("transaction PUT — basics", () => {
     const ctx = userCtx(formRequest(URL, validFields()));
     const res = await handler.PUT!(ctx as never);
     assertEquals(res.status, 404);
+  });
+
+  it("hands the push and the version mirror to waitUntil, so both outlive the response", async () => {
+    // Workers cancels whatever is still pending when the response leaves, so
+    // the push service's answer (and the mirror write) would never arrive.
+    stubTxFound();
+    const waitUntil = vi.fn();
+    const ctx = makeCtx({
+      req: formRequest(URL, validFields()),
+      params: { id: "tx-1" },
+      locals: {
+        user: { id: "u1" } as never,
+        activeRegistry: { id: "r1", name: "R" } as never,
+        participants,
+        cfContext: { waitUntil } as never,
+      },
+    });
+    const res = await handler.PUT!(ctx as never);
+    assertEquals(res.status, 200);
+    expect(waitUntil).toHaveBeenCalledTimes(2);
+    // Neither piece of background work fails (no VAPID keys: the push no-ops).
+    await Promise.all(waitUntil.mock.calls.map(([work]) => work));
   });
 });
 

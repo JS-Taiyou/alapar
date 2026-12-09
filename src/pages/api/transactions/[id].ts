@@ -103,16 +103,19 @@ export const PUT: APIRoute = async (ctx) => {
 
   invalidateRegistry(tx.registry_id);
 
-  sendPushToRegistry(
-    tx.registry_id,
-    {
-      title: "Transacción actualizada",
-      body: `${data.description} — $${formatMoney(data.originalAmount)}`,
-      registryId: tx.registry_id,
-      url: "/dashboard",
-    },
-    userId,
-  ).catch(() => {});
+  afterResponse(
+    ctx,
+    sendPushToRegistry(
+      tx.registry_id,
+      {
+        title: "Transacción actualizada",
+        body: `${data.description} — $${formatMoney(data.originalAmount)}`,
+        registryId: tx.registry_id,
+        url: "/dashboard",
+      },
+      userId,
+    ).catch(() => {}),
+  );
 
   // Fresh stamp so the editing client labels its snapshot with the version
   // its own write produced.
@@ -141,16 +144,19 @@ export const DELETE: APIRoute = async (ctx) => {
   if (tx) {
     invalidateRegistry(tx.registry_id);
 
-    sendPushToRegistry(
-      tx.registry_id,
-      {
-        title: "Transacción eliminada",
-        body: tx.description,
-        registryId: tx.registry_id,
-        url: "/dashboard",
-      },
-      userId,
-    ).catch(() => {});
+    afterResponse(
+      ctx,
+      sendPushToRegistry(
+        tx.registry_id,
+        {
+          title: "Transacción eliminada",
+          body: tx.description,
+          registryId: tx.registry_id,
+          url: "/dashboard",
+        },
+        userId,
+      ).catch(() => {}),
+    );
 
     // 200 + the fresh stamp (204 can't carry a body) so the deleting
     // client can label its snapshot with the version its write produced.
