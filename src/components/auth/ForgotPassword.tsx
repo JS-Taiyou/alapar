@@ -67,11 +67,11 @@ export default function ForgotPassword(props: ForgotPasswordProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label className="block text-sm font-medium text-zinc-300 mb-1.5" htmlFor="forgot-email">
+        <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="forgot-email">
           {t("auth.email")}
         </label>
         <input
-          className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-white focus:ring-primary-text focus:border-primary-text"
+          className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
           id="forgot-email"
           type="email"
           placeholder={t("auth.email_placeholder")}
@@ -95,13 +95,13 @@ export default function ForgotPassword(props: ForgotPasswordProps) {
         {loading ? t("forgot.sending") : t("forgot.submit")}
       </button>
 
-      <p className="text-center text-sm text-zinc-400">
+      <p className="text-center text-sm text-[var(--color-text-muted)]">
         <a href="/login" className="text-primary-text hover:underline">
           {t("forgot.back_login")}
         </a>
       </p>
 
-      <p className="text-center text-sm text-zinc-400">
+      <p className="text-center text-sm text-[var(--color-text-muted)]">
         {t("auth.demo_prefix")}{" "}
         <a href="/demo" className="text-primary-text hover:underline">
           {t("common.try_demo")}

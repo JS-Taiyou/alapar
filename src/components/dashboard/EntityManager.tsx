@@ -369,7 +369,7 @@ export default function EntityManager(props: EntityManagerProps) {
           type="button"
           onClick={backToList}
           aria-label={t("entities.back")}
-          className="-ml-1.5 p-1 rounded-custom text-zinc-400 hover:text-white hover:bg-white/5 transition-colors"
+          className="-ml-1.5 p-1 rounded-custom text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)] transition-colors"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -397,7 +397,7 @@ export default function EntityManager(props: EntityManagerProps) {
         <button
           type="button"
           onClick={closeModal}
-          className="px-4 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+          className="px-4 py-2 text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
         >
           {t("common.close")}
         </button>
@@ -421,7 +421,7 @@ export default function EntityManager(props: EntityManagerProps) {
           <button
             type="button"
             onClick={() => setConfirmingDelete(false)}
-            className="px-4 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+            className="px-4 py-2 text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
           >
             {t("common.cancel")}
           </button>
@@ -451,7 +451,7 @@ export default function EntityManager(props: EntityManagerProps) {
           <button
             type="button"
             onClick={backToList}
-            className="px-4 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+            className="px-4 py-2 text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
           >
             {t("common.cancel")}
           </button>
@@ -492,7 +492,7 @@ export default function EntityManager(props: EntityManagerProps) {
 
           {entities.length === 0 ? (
             <div className="py-4 text-center space-y-4">
-              <div className="w-12 h-12 mx-auto rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-zinc-300">
+              <div className="w-12 h-12 mx-auto rounded-full bg-[var(--color-hover)] border border-[var(--color-border-custom)] flex items-center justify-center text-[var(--color-text-secondary)]">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
@@ -503,8 +503,8 @@ export default function EntityManager(props: EntityManagerProps) {
                 </svg>
               </div>
               <div className="space-y-1.5 max-w-sm mx-auto">
-                <p className="text-sm font-semibold text-white">{t("entities.empty_title")}</p>
-                <p className="text-xs text-zinc-400 leading-relaxed">{t("entities.empty_desc")}</p>
+                <p className="text-sm font-semibold text-[var(--color-text)]">{t("entities.empty_title")}</p>
+                <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">{t("entities.empty_desc")}</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 {QUICK_SUGGESTIONS.map((s) => (
@@ -514,7 +514,7 @@ export default function EntityManager(props: EntityManagerProps) {
                     onClick={() =>
                       openCreate({ name: t(s.labelKey), kind: s.kind, color: s.color })
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-200 bg-background hover:bg-white/5 border border-border-custom hover:border-white/20 rounded-full transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--color-text)] bg-background hover:bg-[var(--color-hover)] border border-border-custom hover:border-[var(--color-border-custom)] rounded-full transition-colors"
                   >
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
@@ -535,7 +535,7 @@ export default function EntityManager(props: EntityManagerProps) {
                     type="button"
                     disabled={isPending}
                     onClick={() => openEdit(entity)}
-                    className="w-full flex items-center gap-3.5 px-3.5 py-3 bg-background hover:bg-white/[0.04] border border-border-custom hover:border-white/20 rounded-custom transition-all text-left group disabled:opacity-65"
+                    className="w-full flex items-center gap-3.5 px-3.5 py-3 bg-background hover:bg-[var(--color-hover)] border border-border-custom hover:border-[var(--color-border-custom)] rounded-custom transition-all text-left group disabled:opacity-65"
                   >
                     <div
                       className="w-10 h-10 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white border"
@@ -547,14 +547,14 @@ export default function EntityManager(props: EntityManagerProps) {
                       {initials(entity.name)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-white truncate">{entity.name}</p>
-                      <p className="text-xs text-zinc-400 inline-flex items-center gap-1.5 mt-0.5">
+                      <p className="text-sm font-semibold text-[var(--color-text)] truncate">{entity.name}</p>
+                      <p className="text-xs text-[var(--color-text-muted)] inline-flex items-center gap-1.5 mt-0.5">
                         <KindIcon kind={entity.kind} className="w-3.5 h-3.5 shrink-0" />
                         <span>{isPending ? t("common.saving") : kindLabel(entity.kind)}</span>
                       </p>
                     </div>
                     <svg
-                      className="w-4 h-4 text-zinc-500 group-hover:text-zinc-200 group-hover:translate-x-0.5 transition-all shrink-0"
+                      className="w-4 h-4 text-[var(--color-text-muted)] group-hover:text-[var(--color-text)] group-hover:translate-x-0.5 transition-all shrink-0"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -591,7 +591,7 @@ export default function EntityManager(props: EntityManagerProps) {
 
           {/* Live preview matching the list & participant avatar style */}
           <div className="space-y-1.5">
-            <span className="block text-xs font-medium uppercase tracking-wider text-zinc-400">
+            <span className="block text-xs font-medium uppercase tracking-wider text-[var(--color-text-muted)]">
               {t("entities.preview")}
             </span>
             <div className="flex items-center gap-3.5 px-3.5 py-3 bg-background border border-border-custom rounded-custom">
@@ -607,12 +607,12 @@ export default function EntityManager(props: EntityManagerProps) {
               <div className="min-w-0 flex-1">
                 <p
                   className={`text-sm font-semibold truncate ${
-                    name.trim() ? "text-white" : "text-zinc-500"
+                    name.trim() ? "text-[var(--color-text)]" : "text-[var(--color-text-muted)]"
                   }`}
                 >
                   {previewName}
                 </p>
-                <p className="text-xs text-zinc-400 inline-flex items-center gap-1.5 mt-0.5">
+                <p className="text-xs text-[var(--color-text-muted)] inline-flex items-center gap-1.5 mt-0.5">
                   <KindIcon kind={kind} className="w-3.5 h-3.5 shrink-0" />
                   <span>{kindLabel(kind)}</span>
                 </p>
@@ -622,7 +622,7 @@ export default function EntityManager(props: EntityManagerProps) {
 
           {/* Kind segmented toggle — sibling of TransactionModal's split mode */}
           <div className="space-y-2">
-            <span className="block text-sm font-medium text-zinc-300">
+            <span className="block text-sm font-medium text-[var(--color-text-secondary)]">
               {t("entities.kind_label")}
             </span>
             <div
@@ -642,7 +642,7 @@ export default function EntityManager(props: EntityManagerProps) {
                     className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-xs sm:text-sm font-semibold rounded-custom transition-colors ${
                       active
                         ? "bg-primary text-white shadow-sm"
-                        : "text-zinc-400 hover:text-white hover:bg-white/5"
+                        : "text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)]"
                     }`}
                   >
                     <KindIcon kind={option} className="w-4 h-4 shrink-0" />
@@ -653,14 +653,14 @@ export default function EntityManager(props: EntityManagerProps) {
                 );
               })}
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[var(--color-text-muted)]">
               {kind === "person" ? t("entities.kind_person_hint") : t("entities.kind_account_hint")}
             </p>
           </div>
 
           {/* Name field — matches TransactionModal input style */}
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-zinc-300" htmlFor="entity-name">
+            <label className="block text-sm font-medium text-[var(--color-text-secondary)]" htmlFor="entity-name">
               {t("entities.name_label")}
             </label>
             <input
@@ -675,13 +675,13 @@ export default function EntityManager(props: EntityManagerProps) {
                   ? t("entities.name_placeholder_person")
                   : t("entities.name_placeholder_account")
               }
-              className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-white placeholder-zinc-500 focus:ring-primary-text focus:border-primary-text"
+              className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:ring-primary-text focus:border-primary-text"
             />
           </div>
 
           {/* Full 8-color picker */}
           <div className="space-y-2">
-            <span className="block text-sm font-medium text-zinc-300">
+            <span className="block text-sm font-medium text-[var(--color-text-secondary)]">
               {t("entities.color_label")}
             </span>
             <div className="grid grid-cols-8 gap-2 justify-items-center">

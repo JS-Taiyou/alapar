@@ -39,20 +39,20 @@ function TransactionCardClickable(props: {
     const formattedAmount = formatMoney(tx.originalAmount);
 
     return (
-      <div className="relative w-full text-left bg-card p-4 sm:p-5 rounded-custom border-l-4 border-l-amber-500 border border-white/5 flex justify-between items-center gap-3">
-        <EdgeLabel edge="top" tone="amber">
+      <div className="relative w-full text-left bg-card p-4 sm:p-5 rounded-custom border-l-4 border-l-[var(--color-accent-adjustment)] border border-[var(--color-border-custom)] flex justify-between items-center gap-3 tx-hover-adjustment">
+        <EdgeLabel edge="top" tone="violet">
           {t("tx.badge_adjustment")}
         </EdgeLabel>
         <div className="flex flex-col min-w-0">
-          <span className="text-base sm:text-lg font-semibold text-white truncate">
+          <span className="text-base sm:text-lg font-semibold text-[var(--color-text)] truncate">
             {tx.description}
           </span>
-          <span className="text-sm text-zinc-400">
+          <span className="text-sm text-[var(--color-text-muted)]">
             {formatDate(tx.createdAt, props.locale ?? "es")} &bull;{" "}
             {formatTime(tx.createdAt, props.locale ?? "es")}
           </span>
         </div>
-        <AmountBlock tone="text-amber-400">${formattedAmount}</AmountBlock>
+        <AmountBlock tone="text-[var(--color-accent-adjustment)]">${formattedAmount}</AmountBlock>
       </div>
     );
   }
@@ -84,7 +84,7 @@ function TransactionCardClickable(props: {
         <button
           type="button"
           onClick={props.onClick}
-          className={`relative w-full text-left bg-card p-4 sm:p-5 border-l-4 border-l-indigo-500 border border-white/5 flex justify-between items-center gap-3 transition-all duration-200 active:scale-[0.98] hover:bg-white/[0.03] hover:border-white/10 ${
+          className={`relative w-full text-left bg-card p-4 sm:p-5 border-l-4 border-l-[var(--color-accent-payment)] border border-[var(--color-border-custom)] flex justify-between items-center gap-3 transition-all duration-200 active:scale-[0.98] tx-hover-payment ${
             linkedExpenses.length === 0 ? "rounded-custom" : "rounded-t-custom"
           }`}
         >
@@ -92,21 +92,21 @@ function TransactionCardClickable(props: {
             {t("tx.badge_payment")}
           </EdgeLabel>
           <div className="flex flex-col min-w-0">
-            <span className="text-base sm:text-lg font-semibold text-white truncate">
+            <span className="text-base sm:text-lg font-semibold text-[var(--color-text)] truncate">
               {tx.description}
             </span>
-            <span className="text-sm text-zinc-400">
+            <span className="text-sm text-[var(--color-text-muted)]">
               {formatDate(tx.createdAt, props.locale ?? "es")} &bull;{" "}
               {formatTime(tx.createdAt, props.locale ?? "es")}
               {label && (
                 <>
                   {" "}
-                  &bull; <span className="text-indigo-400">{label}</span>
+                  &bull; <span className="text-[var(--color-accent-payment)]">{label}</span>
                 </>
               )}
             </span>
           </div>
-          <AmountBlock tone="text-indigo-400">${formattedAmount}</AmountBlock>
+          <AmountBlock tone="text-[var(--color-accent-payment)]">${formattedAmount}</AmountBlock>
         </button>
         {linkedExpenses.length > 0 &&
           linkedExpenses.map((relatedTx, idx) => (
@@ -132,12 +132,12 @@ function TransactionCardClickable(props: {
                   }, 450);
                 }
               }}
-              className={`w-full text-left bg-slate-800/60 px-4 sm:px-5 py-2.5 border-l-4 border-l-indigo-500/40 border border-t-0 border-white/5 flex items-center gap-3 hover:bg-slate-700/60 transition-colors ${
+              className={`w-full text-left bg-[var(--color-surface)] px-4 sm:px-5 py-2.5 border-l-4 border-l-[var(--color-accent-payment)] border border-t-0 border-[var(--color-border-custom)] flex items-center gap-3 hover:bg-[var(--color-hover-strong)] transition-colors ${
                 idx === linkedExpenses.length - 1 ? "rounded-b-custom" : ""
               }`}
             >
               <svg
-                className="w-3.5 h-3.5 text-zinc-400 shrink-0"
+                className="w-3.5 h-3.5 text-[var(--color-text-muted)] shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -156,10 +156,10 @@ function TransactionCardClickable(props: {
                 />
               </svg>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-zinc-300 truncate">
+                <p className="text-xs font-medium text-[var(--color-text-secondary)] truncate">
                   {relatedTx.description}
                 </p>
-                <p className="text-[10px] text-zinc-400">
+                <p className="text-[10px] text-[var(--color-text-muted)]">
                   {formatDate(relatedTx.createdAt, props.locale ?? "es", {
                     month: "short",
                     day: "numeric",
@@ -168,7 +168,7 @@ function TransactionCardClickable(props: {
                 </p>
               </div>
               <svg
-                className="w-3 h-3 text-zinc-400 shrink-0"
+                className="w-3 h-3 text-[var(--color-text-muted)] shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -239,7 +239,7 @@ function TransactionCardClickable(props: {
     <button
       type="button"
       onClick={props.onClick}
-      className="relative w-full text-left bg-card p-4 sm:p-5 rounded-custom border border-white/5 flex justify-between items-center gap-3 transition-all duration-200 active:scale-[0.98] hover:bg-white/[0.03] hover:border-white/10 hover:shadow-card hover:-translate-y-px"
+      className="relative w-full text-left bg-card p-4 sm:p-5 rounded-custom border-l-4 border-l-[var(--color-accent-expense)] border border-[var(--color-border-custom)] flex justify-between items-center gap-3 transition-all duration-200 active:scale-[0.98] tx-hover-expense"
     >
       {tx.type === "parcialidad" && tx.installmentCurrent && tx.installmentTotal && (
         <EdgeLabel edge="bottom" tone="sky">
@@ -250,7 +250,7 @@ function TransactionCardClickable(props: {
         </EdgeLabel>
       )}
       <div className="flex flex-col min-w-0">
-        <span className="text-base sm:text-lg font-semibold text-white truncate">
+        <span className="text-base sm:text-lg font-semibold text-[var(--color-text)] truncate">
           {tx.description}
         </span>
         <PaidByMeta
@@ -261,7 +261,7 @@ function TransactionCardClickable(props: {
         />
       </div>
       <AmountBlock
-        tone={isZero ? "text-zinc-400" : isPositive ? "text-emerald-400" : "text-red-400"}
+        tone={isZero ? "text-[var(--color-text-muted)]" : isPositive ? "text-[var(--color-accent-positive)]" : "text-[var(--color-accent-negative)]"}
         of={t("tx.of_total", { total: formatMoney(perInstallmentTotal) })}
       >
         {isZero ? "" : isPositive ? "+" : "-"}${formatMoney(Math.abs(remainingBalance))}
@@ -496,9 +496,9 @@ export default function TransactionList(props: TransactionListProps) {
     return (
       <main className="flex-1 overflow-y-auto custom-scrollbar p-6 flex items-center justify-center">
         <div className="text-center max-w-sm space-y-6">
-          <div className="bg-white/5 p-6 rounded-full mx-auto w-fit">
+          <div className="bg-[var(--color-surface)] p-6 rounded-full mx-auto w-fit">
             <svg
-              className="h-16 w-16 text-zinc-400"
+              className="h-16 w-16 text-[var(--color-text-muted)]"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -511,8 +511,8 @@ export default function TransactionList(props: TransactionListProps) {
               />
             </svg>
           </div>
-          <h3 className="text-2xl font-bold text-white">{t("tx.single_user_title")}</h3>
-          <p className="text-zinc-400 text-base leading-relaxed">
+          <h3 className="text-2xl font-bold text-[var(--color-text)]">{t("tx.single_user_title")}</h3>
+          <p className="text-[var(--color-text-muted)] text-base leading-relaxed">
             {t("tx.single_user_desc")}{" "}
             <span
               className="font-bold underline cursor-pointer text-orange-400 relative"
@@ -522,7 +522,7 @@ export default function TransactionList(props: TransactionListProps) {
             >
               tercero
               {showTerceroPopover && (
-                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 bg-surface border border-white/10 text-white text-xs font-normal no-underline rounded-custom px-3 py-2 shadow-xl z-50">
+                <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 bg-surface border border-[var(--color-border-custom)] text-[var(--color-text)] text-xs font-normal no-underline rounded-custom px-3 py-2 shadow-xl z-50">
                   {t("tx.tercero_tooltip")}
                 </span>
               )}
@@ -566,7 +566,7 @@ export default function TransactionList(props: TransactionListProps) {
         data-tour="transaction-list"
       >
         <div className="flex justify-between items-center mb-2 pt-2 sm:pt-0">
-          <h2 className="text-lg font-semibold text-zinc-200">
+          <h2 className="text-lg font-semibold text-[var(--color-text)]">
             {filterUserId
               ? t("tx.current_period_filtered", {
                   name: users.find((u) => u.id === filterUserId)?.name ?? "",
@@ -584,7 +584,7 @@ export default function TransactionList(props: TransactionListProps) {
             type="button"
             onClick={openNewPago}
             data-tour="add-payment-mobile"
-            className="flex-1 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-base rounded-custom active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            className="flex-1 py-3 btn-outline-payment font-bold text-base rounded-custom flex items-center justify-center gap-2"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -600,7 +600,7 @@ export default function TransactionList(props: TransactionListProps) {
             type="button"
             onClick={openNew}
             data-tour="add-expense-mobile"
-            className="flex-1 py-3 bg-yellow-500 hover:bg-yellow-600 text-yellow-950 font-bold text-base rounded-custom active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+            className="flex-1 py-3 btn-outline-expense font-bold text-base rounded-custom flex items-center justify-center gap-2"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -624,7 +624,7 @@ export default function TransactionList(props: TransactionListProps) {
                   className={`text-xs font-semibold px-3 py-1.5 rounded transition-colors cursor-pointer ${
                     filterUserId === null
                       ? "bg-primary text-white shadow-sm"
-                      : "text-zinc-400 hover:text-white hover:bg-white/5 border border-white/10"
+                      : "text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)] border border-[var(--color-border-custom)]"
                   }`}
                 >
                   {t("tx.all")}
@@ -643,8 +643,8 @@ export default function TransactionList(props: TransactionListProps) {
                       }}
                       className={`text-xs font-semibold px-3 py-1.5 rounded transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         active
-                          ? "text-white shadow-sm"
-                          : "text-zinc-400 hover:text-white hover:bg-white/5 border-white/10"
+                          ? "text-[var(--color-text)] shadow-sm"
+                          : "text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)] border-[var(--color-border-custom)]"
                       }`}
                       style={active ? { borderColor: user.color } : undefined}
                     >
@@ -660,7 +660,7 @@ export default function TransactionList(props: TransactionListProps) {
               </div>
             )}
             <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--color-text-muted)]">
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path
                     d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
@@ -676,13 +676,13 @@ export default function TransactionList(props: TransactionListProps) {
                 placeholder={t("tx.search_placeholder")}
                 value={searchQuery}
                 onInput={(e) => setSearchQuery(e.currentTarget.value)}
-                className="w-full bg-white/5 border border-border-field rounded-custom pl-10 text-white placeholder-zinc-400 focus:ring-primary-text focus:border-primary-text py-2.5"
+                className="w-full bg-[var(--color-surface)] border border-border-field rounded-custom pl-10 text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:ring-primary-text focus:border-primary-text py-2.5"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-400 hover:text-white"
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
@@ -700,9 +700,9 @@ export default function TransactionList(props: TransactionListProps) {
 
         {transactions.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="bg-white/5 p-4 rounded-full mb-4">
+            <div className="bg-[var(--color-surface)] p-4 rounded-full mb-4">
               <svg
-                className="h-12 w-12 text-zinc-400"
+                className="h-12 w-12 text-[var(--color-text-muted)]"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -715,12 +715,12 @@ export default function TransactionList(props: TransactionListProps) {
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-zinc-300">{t("tx.empty_title")}</h3>
-            <p className="text-zinc-400 mt-2">{t("tx.empty_desc")}</p>
+            <h3 className="text-lg font-medium text-[var(--color-text-secondary)]">{t("tx.empty_title")}</h3>
+            <p className="text-[var(--color-text-muted)] mt-2">{t("tx.empty_desc")}</p>
           </div>
         ) : filteredTransactions.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-center">
-            <p className="text-zinc-400">{t("tx.no_results")}</p>
+            <p className="text-[var(--color-text-muted)]">{t("tx.no_results")}</p>
             <button
               type="button"
               onClick={() => {
@@ -761,7 +761,7 @@ export default function TransactionList(props: TransactionListProps) {
         <div className="group relative">
           <span
             aria-hidden="true"
-            className="absolute right-full top-1/2 -translate-y-1/2 mr-3 whitespace-nowrap bg-surface text-white text-sm px-3 py-1.5 rounded-custom shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
+            className="absolute right-full top-1/2 -translate-y-1/2 mr-3 whitespace-nowrap bg-surface text-[var(--color-text)] text-sm px-3 py-1.5 rounded-custom shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none"
           >
             {t("tx.add_payment_tooltip")}
           </span>
@@ -770,7 +770,7 @@ export default function TransactionList(props: TransactionListProps) {
             onClick={openNewPago}
             data-tour="add-payment"
             aria-label={t("tx.add_payment_tooltip")}
-            className="w-16 h-16 bg-emerald-700 text-white rounded-full flex items-center justify-center shadow-raised hover:scale-110 active:scale-95 transition-all"
+            className="w-16 h-16 fab-payment rounded-full flex items-center justify-center shadow-raised hover:scale-110 active:scale-95 transition-all"
           >
             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -783,7 +783,7 @@ export default function TransactionList(props: TransactionListProps) {
           </button>
         </div>
         <div className="group relative">
-          <span className="absolute right-full top-1/2 -translate-y-1/2 mr-3 whitespace-nowrap bg-surface text-white text-sm px-3 py-1.5 rounded-custom shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          <span className="absolute right-full top-1/2 -translate-y-1/2 mr-3 whitespace-nowrap bg-surface text-[var(--color-text)] text-sm px-3 py-1.5 rounded-custom shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
             {t("tx.add_expense_tooltip")}
           </span>
           <button
@@ -791,7 +791,7 @@ export default function TransactionList(props: TransactionListProps) {
             onClick={openNew}
             data-tour="add-expense"
             aria-label={t("tx.add_expense_tooltip")}
-            className="w-16 h-16 bg-yellow-500 text-yellow-950 rounded-full flex items-center justify-center shadow-raised hover:scale-110 active:scale-95 transition-all"
+            className="w-16 h-16 fab-expense rounded-full flex items-center justify-center shadow-raised hover:scale-110 active:scale-95 transition-all"
           >
             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path

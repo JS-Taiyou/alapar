@@ -119,7 +119,7 @@ export default function ResetPassword(props: ResetPasswordProps) {
   }
 
   if (!sessionReady) {
-    return <div className="text-center text-zinc-400 text-sm py-4">{t("reset.verifying")}</div>;
+    return <div className="text-center text-[var(--color-text-muted)] text-sm py-4">{t("reset.verifying")}</div>;
   }
 
   if (success) {
@@ -141,12 +141,12 @@ export default function ResetPassword(props: ResetPasswordProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label className="block text-sm font-medium text-zinc-300 mb-1.5" htmlFor="new-password">
+        <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="new-password">
           {t("reset.new_password")}
         </label>
         <div className="relative">
           <input
-            className="block w-full px-4 py-2.5 pr-11 bg-background border border-border-field rounded-custom text-white focus:ring-primary-text focus:border-primary-text"
+            className="block w-full px-4 py-2.5 pr-11 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
             id="new-password"
             type={showPassword ? "text" : "password"}
             placeholder="••••••••"
@@ -157,7 +157,7 @@ export default function ResetPassword(props: ResetPasswordProps) {
           />
           <button
             type="button"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-300"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
             onClick={() => setShowPassword(!showPassword)}
             tabIndex={-1}
             aria-label={showPassword ? t("auth.hide_password") : t("auth.show_password")}
@@ -193,13 +193,13 @@ export default function ResetPassword(props: ResetPasswordProps) {
 
       <div>
         <label
-          className="block text-sm font-medium text-zinc-300 mb-1.5"
+          className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5"
           htmlFor="confirm-password"
         >
           {t("reset.confirm_password")}
         </label>
         <input
-          className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-white focus:ring-primary-text focus:border-primary-text"
+          className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
           id="confirm-password"
           type={showPassword ? "text" : "password"}
           placeholder="••••••••"
@@ -224,7 +224,7 @@ export default function ResetPassword(props: ResetPasswordProps) {
         {loading ? t("reset.updating") : t("reset.submit")}
       </button>
 
-      <p className="text-center text-sm text-zinc-400">
+      <p className="text-center text-sm text-[var(--color-text-muted)]">
         {t("auth.demo_prefix")}{" "}
         <a href="/demo" className="text-primary-text hover:underline">
           {t("common.try_demo")}

@@ -5,13 +5,13 @@
  * loading placeholder where content will appear.
  */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-custom bg-white/[0.06] ${className}`} />;
+  return <div className={`animate-pulse rounded-custom bg-[var(--color-hover)] ${className}`} />;
 }
 
 /** A full transaction-card skeleton — avatar, lines, amount. */
 export function TransactionCardSkeleton() {
   return (
-    <div className="bg-card p-5 rounded-custom border border-white/5 flex justify-between items-center">
+    <div className="bg-card p-5 rounded-custom border border-[var(--color-border-custom)] flex justify-between items-center">
       <div className="flex flex-col gap-2">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-3.5 w-56" />
@@ -28,7 +28,7 @@ export function TransactionCardSkeleton() {
 export function DashboardSkeleton() {
   return (
     <>
-      <header className="p-4 sm:p-6 bg-[#0a0a0a] border-b border-white/10 flex justify-between items-center gap-2">
+      <header className="p-4 sm:p-6 bg-[var(--color-background)] border-b border-[var(--color-border-custom)] flex justify-between items-center gap-2">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-3 w-20" />
           <Skeleton className="h-8 w-48" />
@@ -59,7 +59,7 @@ export function HistoryListSkeleton() {
       {[0, 1, 2, 3].map((i) => (
         <div
           key={i}
-          className="w-full flex items-center justify-between p-4 bg-surface border border-white/10 rounded-custom"
+          className="w-full flex items-center justify-between p-4 bg-surface border border-[var(--color-border-custom)] rounded-custom"
         >
           <div className="flex items-center gap-4">
             <Skeleton className="h-10 w-10 rounded-custom shrink-0" />

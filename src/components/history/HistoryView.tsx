@@ -93,7 +93,7 @@ export default function HistoryView(props: HistoryViewProps) {
         <header className="mb-8 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <a
-              className="p-2 hover:bg-white/5 rounded-custom text-zinc-400 hover:text-white transition-colors"
+              className="p-2 hover:bg-[var(--color-hover)] rounded-custom text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
               href="/dashboard"
               onClick={props.onBack}
             >
@@ -108,14 +108,14 @@ export default function HistoryView(props: HistoryViewProps) {
             </a>
             <div>
               <h1 className="text-2xl font-bold tracking-tight">{t("history.title")}</h1>
-              <p className="text-zinc-400 text-sm">{t("history.subtitle")}</p>
+              <p className="text-[var(--color-text-muted)] text-sm">{t("history.subtitle")}</p>
             </div>
           </div>
         </header>
 
         <div className="mb-6">
           <div className="relative">
-            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-400">
+            <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[var(--color-text-muted)]">
               <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
@@ -126,7 +126,7 @@ export default function HistoryView(props: HistoryViewProps) {
               </svg>
             </span>
             <input
-              className="w-full bg-surface border border-border-field rounded-custom pl-10 text-white placeholder-zinc-400 focus:ring-primary-text focus:border-primary-text py-2.5"
+              className="w-full bg-surface border border-border-field rounded-custom pl-10 text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:ring-primary-text focus:border-primary-text py-2.5"
               placeholder={t("history.search_placeholder")}
               type="text"
               value={searchQuery}
@@ -139,7 +139,7 @@ export default function HistoryView(props: HistoryViewProps) {
           <HistoryListSkeleton />
         ) : error && data === null ? (
           <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
-            <p className="text-zinc-400 text-sm">{t("cortar.error_conn")}</p>
+            <p className="text-[var(--color-text-muted)] text-sm">{t("cortar.error_conn")}</p>
             <button
               type="button"
               onClick={props.onRetry}
@@ -151,17 +151,17 @@ export default function HistoryView(props: HistoryViewProps) {
         ) : (
           <section className="space-y-4 mt-6">
             {lockedCount !== null && lockedCount > 0 && (
-              <div className="relative rounded-custom border border-dashed border-white/15 bg-white/[0.02] p-5 text-center overflow-hidden">
+              <div className="relative rounded-custom border border-dashed border-[var(--color-border-custom)] bg-card p-5 text-center overflow-hidden">
                 <div className="absolute inset-x-0 top-0 h-full pointer-events-none select-none opacity-30 blur-[2px]">
-                  <div className="h-4 bg-white/5 rounded-custom mb-2 w-3/4 mx-auto" />
-                  <div className="h-4 bg-white/5 rounded-custom mb-2 w-2/3 mx-auto" />
-                  <div className="h-4 bg-white/5 rounded-custom w-5/6 mx-auto" />
+                  <div className="h-4 bg-[var(--color-hover)] rounded-custom mb-2 w-3/4 mx-auto" />
+                  <div className="h-4 bg-[var(--color-hover)] rounded-custom mb-2 w-2/3 mx-auto" />
+                  <div className="h-4 bg-[var(--color-hover)] rounded-custom w-5/6 mx-auto" />
                 </div>
                 <div className="relative z-10">
                   <span className="inline-block text-[10px] font-bold tracking-widest bg-primary/20 text-primary-text px-2 py-0.5 rounded-full mb-2">
                     {t("billing.pro_badge")}
                   </span>
-                  <p className="text-sm text-zinc-300 font-medium mb-1">
+                  <p className="text-sm text-[var(--color-text-secondary)] font-medium mb-1">
                     {t("billing.history_locked")} ({lockedCount})
                   </p>
                   <a
@@ -176,7 +176,7 @@ export default function HistoryView(props: HistoryViewProps) {
 
             {years.map((year) => (
               <div key={year} className="space-y-2">
-                <h2 className="text-xs font-semibold text-zinc-400 uppercase tracking-widest px-2 py-1">
+                <h2 className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-widest px-2 py-1">
                   {year}
                 </h2>
                 {grouped[year].map((ex) => {
@@ -199,14 +199,14 @@ export default function HistoryView(props: HistoryViewProps) {
                       href={`/dashboard/history/${ex.id}`}
                       onClick={(e) => props.onOpenExercise(e, ex.id)}
                       data-exercise-card=""
-                      className="w-full flex items-center justify-between p-4 bg-surface border border-white/10 rounded-custom hover:bg-white/5 hover:translate-x-1 transition-all group text-left"
+                      className="w-full flex items-center justify-between p-4 bg-surface border border-[var(--color-border-custom)] rounded-custom hover:bg-[var(--color-hover)] hover:translate-x-1 transition-all group text-left"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="h-10 w-10 bg-white/10 rounded-custom flex items-center justify-center text-zinc-300 font-bold text-xs">
+                        <div className="h-10 w-10 bg-[var(--color-hover-strong)] rounded-custom flex items-center justify-center text-[var(--color-text-secondary)] font-bold text-xs">
                           {monthName}
                         </div>
                         <div>
-                          <p className="font-medium text-zinc-100 leading-tight">
+                          <p className="font-medium text-[var(--color-text)] leading-tight">
                             {t("history.cut_label")}{" "}
                             {formatDate(ex.endDate, locale, {
                               month: "long",
@@ -214,7 +214,7 @@ export default function HistoryView(props: HistoryViewProps) {
                               day: undefined,
                             })}
                           </p>
-                          <p className="text-xs text-zinc-400">
+                          <p className="text-xs text-[var(--color-text-muted)]">
                             {ex.transactionCount === 1
                               ? t("history.expenses_one")
                               : t("history.expenses_other", { n: ex.transactionCount })}{" "}
@@ -228,7 +228,7 @@ export default function HistoryView(props: HistoryViewProps) {
                         </div>
                       </div>
                       <svg
-                        className="h-5 w-5 text-zinc-400 group-hover:text-primary-text"
+                        className="h-5 w-5 text-[var(--color-text-muted)] group-hover:text-primary-text"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -250,9 +250,9 @@ export default function HistoryView(props: HistoryViewProps) {
 
         {isEmpty && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="bg-white/5 p-4 rounded-full mb-4">
+            <div className="bg-[var(--color-hover)] p-4 rounded-full mb-4">
               <svg
-                className="h-12 w-12 text-zinc-400"
+                className="h-12 w-12 text-[var(--color-text-muted)]"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -265,13 +265,13 @@ export default function HistoryView(props: HistoryViewProps) {
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-zinc-300">{t("history.empty_title")}</h3>
-            <p className="text-zinc-400 mt-2 max-w-xs mx-auto">{t("history.empty_desc")}</p>
+            <h3 className="text-lg font-medium text-[var(--color-text-secondary)]">{t("history.empty_title")}</h3>
+            <p className="text-[var(--color-text-muted)] mt-2 max-w-xs mx-auto">{t("history.empty_desc")}</p>
           </div>
         )}
 
-        <footer className="mt-12 text-center border-t border-white/10 pt-6">
-          <p className="text-zinc-400 text-xs italic">{t("history.footer_note")}</p>
+        <footer className="mt-12 text-center border-t border-[var(--color-border-custom)] pt-6">
+          <p className="text-[var(--color-text-muted)] text-xs italic">{t("history.footer_note")}</p>
         </footer>
       </div>
     </main>

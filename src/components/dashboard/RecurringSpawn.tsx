@@ -115,7 +115,7 @@ export default function RecurringSpawn(props: RecurringSpawnProps) {
           setCheckedIds(new Set(props.candidates.map((c) => c.id)));
           setShowModal(true);
         }}
-        className="p-3 bg-white/10 hover:bg-white/15 border border-white/15 transition-colors rounded-custom text-zinc-300 relative"
+        className="p-3 bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] transition-colors rounded-custom text-[var(--color-text-secondary)] relative"
         title={t("recurring.recurring")}
         aria-label={t("recurring.recurring")}
       >
@@ -146,7 +146,7 @@ export default function RecurringSpawn(props: RecurringSpawnProps) {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="px-6 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+                className="px-6 py-2 text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
               >
                 {t("common.cancel")}
               </button>
@@ -172,7 +172,7 @@ export default function RecurringSpawn(props: RecurringSpawnProps) {
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-zinc-400 line-through truncate">
+                        <span className="text-sm font-semibold text-[var(--color-text-muted)] line-through truncate">
                           {item.description}
                         </span>
                         <span className="text-xs font-medium px-2 py-0.5 rounded bg-red-500/20 text-red-400">
@@ -194,7 +194,7 @@ export default function RecurringSpawn(props: RecurringSpawnProps) {
               return (
                 <div
                   key={item.id}
-                  className="flex items-center gap-4 p-4 bg-background border border-border-custom rounded-custom hover:bg-white/2 transition-colors"
+                  className="flex items-center gap-4 p-4 bg-background border border-border-custom rounded-custom hover:bg-[var(--color-hover)] transition-colors"
                 >
                   <input
                     type="checkbox"
@@ -204,7 +204,7 @@ export default function RecurringSpawn(props: RecurringSpawnProps) {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-white truncate">
+                      <span className="text-sm font-semibold text-[var(--color-text)] truncate">
                         {item.description}
                       </span>
                       <span
@@ -219,7 +219,7 @@ export default function RecurringSpawn(props: RecurringSpawnProps) {
                           : t("recurring.recurring")}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 mt-1 text-xs text-zinc-400">
+                    <div className="flex items-center gap-2 mt-1 text-xs text-[var(--color-text-muted)]">
                       <span>${formatMoney(item.originalAmount)}</span>
                       {item.type === "parcialidad" &&
                         item.installmentCurrent !== null &&
@@ -238,17 +238,17 @@ export default function RecurringSpawn(props: RecurringSpawnProps) {
                       <button
                         type="button"
                         onClick={() => adjustQuantity(item.id, -1)}
-                        className="w-7 h-7 flex items-center justify-center rounded-custom bg-white/10 text-zinc-300 hover:bg-white/20 transition-colors text-sm font-bold"
+                        className="w-7 h-7 flex items-center justify-center rounded-custom bg-[var(--color-hover)] text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-strong)] transition-colors text-sm font-bold"
                       >
                         -
                       </button>
-                      <span className="w-6 text-center text-sm font-semibold text-white">
+                      <span className="w-6 text-center text-sm font-semibold text-[var(--color-text)]">
                         {quantities[item.id] ?? 1}
                       </span>
                       <button
                         type="button"
                         onClick={() => adjustQuantity(item.id, 1)}
-                        className="w-7 h-7 flex items-center justify-center rounded-custom bg-white/10 text-zinc-300 hover:bg-white/20 transition-colors text-sm font-bold"
+                        className="w-7 h-7 flex items-center justify-center rounded-custom bg-[var(--color-hover)] text-[var(--color-text-secondary)] hover:bg-[var(--color-hover-strong)] transition-colors text-sm font-bold"
                       >
                         +
                       </button>
@@ -259,7 +259,7 @@ export default function RecurringSpawn(props: RecurringSpawnProps) {
                       type="button"
                       onClick={() => handleDisableRecurring(item.id)}
                       title={t("recurring.disable")}
-                      className="shrink-0 p-1.5 text-zinc-400 hover:text-red-400 transition-colors rounded-custom hover:bg-red-400/10"
+                      className="shrink-0 p-1.5 text-[var(--color-text-muted)] hover:text-red-400 transition-colors rounded-custom hover:bg-red-400/10"
                     >
                       <svg
                         className="w-4 h-4"

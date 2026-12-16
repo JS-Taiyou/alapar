@@ -34,7 +34,7 @@ export default function LocaleToggle({
     <div
       role="group"
       aria-label="Idioma / Language"
-      className={`inline-flex items-center gap-0.5 rounded-custom border border-white/10 bg-surface/80 p-0.5 backdrop-blur-sm ${
+      className={`inline-flex items-center gap-0.5 rounded-custom border border-[var(--color-border-custom)] bg-surface/80 p-0.5 backdrop-blur-sm ${
         full ? "w-full" : ""
       } ${className ?? ""}`}
     >
@@ -49,7 +49,7 @@ export default function LocaleToggle({
           } ${
             locale === l
               ? "bg-primary text-white shadow-sm shadow-primary/40"
-              : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
+              : "text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-hover)]"
           }`}
         >
           {labels[l]}

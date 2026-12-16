@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { BalanceBreakdownEntry, Participant } from "../../lib/types";
 import { type Locale, t as translate } from "../../lib/i18n";
-import { formatMoney, initials } from "../../lib/format";
+import { formatMoney, initials, contrastText } from "../../lib/format";
 
 interface BalanceBreakdownProps {
   balance: number;
@@ -79,7 +79,7 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
         }`}
       >
         <div className="flex items-center gap-2">
-          <span className="text-xs sm:text-sm font-medium text-zinc-400 uppercase tracking-wider">
+          <span className="text-xs sm:text-sm font-medium text-[var(--color-text-muted)] uppercase tracking-wider">
             {t("balance.total")}
           </span>
           {canShowPopover && (
@@ -87,7 +87,7 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
               className={`w-4 h-4 transition-all duration-200 ${
                 showPopover
                   ? "text-primary-text rotate-180"
-                  : "text-zinc-400 group-hover:text-zinc-200"
+                  : "text-[var(--color-text-muted)] group-hover:text-[var(--color-text)]"
               }`}
               fill="none"
               stroke="currentColor"
@@ -104,12 +104,12 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
         </div>
         <p
           className={`text-2xl sm:text-3xl lg:text-4xl font-bold mt-1 truncate tracking-tight ${
-            displayBalance >= 0 ? "text-emerald-400" : "text-red-400"
+            displayBalance >= 0 ? "text-[var(--color-accent-positive)]" : "text-[var(--color-accent-negative)]"
           }`}
         >
           {balanceStr}
         </p>
-        <span className="block truncate text-xs sm:text-sm text-zinc-400 mt-0.5">{caption}</span>
+        <span className="block truncate text-xs sm:text-sm text-[var(--color-text-muted)] mt-0.5">{caption}</span>
       </button>
 
       {showPopover && (
@@ -120,11 +120,11 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
             aria-labelledby={popoverTitleId}
             className="absolute top-full left-0 mt-3 z-50 w-80 bg-surface border border-border-custom rounded-custom shadow-2xl overflow-hidden animate-fade-in"
           >
-            <div className="px-4 py-3 border-b border-border-custom bg-white/5">
-              <h3 id={popoverTitleId} className="text-sm font-semibold text-white">
+            <div className="px-4 py-3 border-b border-[var(--color-border-custom)] bg-[var(--color-hover)]">
+              <h3 id={popoverTitleId} className="text-sm font-semibold text-[var(--color-text)]">
                 {t("balance.breakdown_title")}
               </h3>
-              <p className="text-xs text-zinc-400 mt-0.5">{t("balance.breakdown_subtitle")}</p>
+              <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{t("balance.breakdown_subtitle")}</p>
             </div>
 
             {entries.length === 0 ? (
@@ -142,13 +142,13 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
                     strokeWidth="2"
                   />
                 </svg>
-                <p className="text-sm text-zinc-400">{t("balance.all_settled")}</p>
+                <p className="text-sm text-[var(--color-text-muted)]">{t("balance.all_settled")}</p>
               </div>
             ) : (
               <div>
                 {owedToMe.length > 0 && (
                   <div className="px-4 py-3 space-y-2.5">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-emerald-400/80">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent-positive)]">
                       {t("balance.owed_to_you")}
                     </h4>
                     {owedToMe.map((entry) => {
@@ -159,15 +159,15 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
                             <div
                               className="h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
                               style={{
-                                backgroundColor: `${entry.userColor}25`,
-                                color: "#fff",
+                                backgroundColor: entry.userColor,
+                                color: contrastText(entry.userColor),
                               }}
                             >
                               {userInitials}
                             </div>
-                            <span className="text-sm text-zinc-300">{entry.userName}</span>
+                            <span className="text-sm text-[var(--color-text-secondary)]">{entry.userName}</span>
                           </div>
-                          <span className="text-sm font-semibold text-emerald-400">
+                          <span className="text-sm font-semibold text-[var(--color-accent-positive)]">
                             +$
                             {formatMoney(entry.amount)}
                           </span>
@@ -183,7 +183,7 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
 
                 {owedByMe.length > 0 && (
                   <div className="px-4 py-3 space-y-2.5">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-red-400/80">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-accent-negative)]">
                       {t("balance.you_owe")}
                     </h4>
                     {owedByMe.map((entry) => {
@@ -194,15 +194,15 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
                             <div
                               className="h-7 w-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
                               style={{
-                                backgroundColor: `${entry.userColor}25`,
-                                color: "#fff",
+                                backgroundColor: entry.userColor,
+                                color: contrastText(entry.userColor),
                               }}
                             >
                               {userInitials}
                             </div>
-                            <span className="text-sm text-zinc-300">{entry.userName}</span>
+                            <span className="text-sm text-[var(--color-text-secondary)]">{entry.userName}</span>
                           </div>
-                          <span className="text-sm font-semibold text-red-400">
+                          <span className="text-sm font-semibold text-[var(--color-accent-negative)]">
                             -$
                             {formatMoney(Math.abs(entry.amount))}
                           </span>

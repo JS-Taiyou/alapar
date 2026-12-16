@@ -633,7 +633,7 @@ export default function DashboardShell(props: DashboardShellProps) {
   const headerLink = props.isDemo ? (
     <a
       href="/"
-      className="p-3 bg-white/10 hover:bg-white/15 border border-white/15 transition-colors rounded-custom text-gray-300"
+      className="p-3 bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] transition-colors rounded-custom text-[var(--color-text-secondary)]"
       title={t(props.locale, "shell.home_title")}
       aria-label={t(props.locale, "shell.home_title")}
     >
@@ -650,7 +650,7 @@ export default function DashboardShell(props: DashboardShellProps) {
     <a
       href="/dashboard/history"
       onClick={handleOpenHistory}
-      className="p-3 bg-white/10 hover:bg-white/15 border border-white/15 transition-colors rounded-custom text-gray-300"
+      className="p-3 bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] transition-colors rounded-custom text-[var(--color-text-secondary)]"
       title={t(props.locale, "shell.history_title")}
       aria-label={t(props.locale, "shell.history_title")}
     >
@@ -704,7 +704,7 @@ export default function DashboardShell(props: DashboardShellProps) {
             <>
               {hasMultipleParticipants &&
                 (props.isDemo ? (
-                  <header className="p-4 sm:p-6 bg-[#0a0a0a] border-b border-white/10 flex justify-between items-center gap-2">
+                  <header className="p-4 sm:p-6 bg-[var(--color-background)] border-b border-[var(--color-border-custom)] flex justify-between items-center gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       {menuButton}
                       {balance}
@@ -717,7 +717,7 @@ export default function DashboardShell(props: DashboardShellProps) {
                      phone's balance too little room to show a typical amount;
                      under the toolbar the balance has the whole width. From
                      sm up it is one row again, the balance on the left. */
-                  <header className="px-4 pt-2 pb-3 sm:p-6 bg-[#0a0a0a] border-b border-white/10 flex flex-col gap-1 sm:flex-row sm:justify-between sm:items-center sm:gap-2">
+                  <header className="px-4 pt-2 pb-3 sm:p-6 bg-[var(--color-background)] border-b border-[var(--color-border-custom)] flex flex-col gap-1 sm:flex-row sm:justify-between sm:items-center sm:gap-2">
                     <div className="flex items-center gap-2 sm:order-2 sm:shrink-0 sm:gap-4">
                       {menuButton}
                       {/* `ml-auto` keeps the actions at the right when the

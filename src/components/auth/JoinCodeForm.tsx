@@ -21,7 +21,7 @@ export default function JoinCodeForm(props: JoinCodeFormProps) {
       <input
         type="text"
         placeholder={t("join.code_placeholder")}
-        className="flex-1 px-4 py-2.5 bg-background border border-border-field rounded-custom text-white text-sm uppercase focus:ring-emerald-500 focus:border-emerald-500"
+        className="flex-1 px-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] text-sm uppercase focus:ring-emerald-500 focus:border-emerald-500"
         maxLength={8}
         value={code}
         onInput={(e) => setCode(e.currentTarget.value)}

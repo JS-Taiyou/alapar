@@ -335,8 +335,8 @@ export default function DemoTour(props: DemoTourProps) {
           <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
           {/* Menu card: above its own backdrop, below the mobile drawer */}
           <div className="absolute bottom-24 right-4 sm:bottom-52 sm:left-4 sm:right-auto md:bottom-24 md:left-8 z-40 bg-surface border border-border-custom rounded-custom shadow-2xl p-4 w-72 animate-fade-up">
-            <h3 className="text-sm font-bold text-zinc-200 mb-3">{t("tour.menu_title")}</h3>
-            <p className="text-xs text-zinc-400 mb-4">{t("tour.menu_desc")}</p>
+            <h3 className="text-sm font-bold text-[var(--color-text)] mb-3">{t("tour.menu_title")}</h3>
+            <p className="text-xs text-[var(--color-text-muted)] mb-4">{t("tour.menu_desc")}</p>
             <button
               type="button"
               onClick={startQuickTour}
@@ -348,7 +348,7 @@ export default function DemoTour(props: DemoTourProps) {
             <button
               type="button"
               onClick={startFullTour}
-              className="w-full px-4 py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-semibold rounded-custom transition-all active:scale-95 text-left"
+              className="w-full px-4 py-3 bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] text-[var(--color-text)] text-sm font-semibold rounded-custom transition-all active:scale-95 text-left"
             >
               <span className="block font-bold">{t("tour.full_title")}</span>
               <span className="block text-xs opacity-60 mt-0.5">{t("tour.full_sub")}</span>

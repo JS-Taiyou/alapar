@@ -5,6 +5,7 @@ import { clearSupabaseBrowserStorage } from "../../lib/auth-storage";
 import EntityManager from "./EntityManager";
 import DefaultSplitConfig from "./DefaultSplitConfig";
 import LocaleToggle from "../ui/LocaleToggle";
+import ThemeToggle from "../ui/ThemeToggle";
 import UpgradeButton from "../ui/UpgradeButton";
 import Modal from "../ui/Modal";
 import ProBadge from "../ui/ProBadge";
@@ -101,8 +102,8 @@ export function MobileMenuButton(props: {
       onClick={props.onClick}
       className={`${
         props.inHeader
-          ? "md:hidden shrink-0 p-3 bg-white/10 hover:bg-white/15 border border-white/15 transition-colors rounded-custom text-gray-300"
-          : "md:hidden fixed bottom-20 left-4 z-40 w-12 h-12 bg-surface border border-border-custom rounded-full text-white shadow-lg flex items-center justify-center hover:bg-white/10 active:scale-95 transition-all"
+          ? "md:hidden shrink-0 p-3 bg-[var(--color-hover-strong)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] transition-colors rounded-custom text-[var(--color-text-secondary)]"
+          : "md:hidden fixed bottom-20 left-4 z-40 w-12 h-12 bg-surface border border-border-custom rounded-full text-[var(--color-text)] shadow-lg flex items-center justify-center hover:bg-[var(--color-hover-strong)] active:scale-95 transition-all"
       } ${props.hidden ? "hidden" : ""}`}
     >
       <svg
@@ -583,7 +584,7 @@ export default function Sidebar(props: SidebarProps) {
   const sidebarContent = (
     <>
       <div
-        className={`border-b border-white/10 flex items-center transition-all duration-300 ${
+        className={`border-b border-[var(--color-border-custom)] flex items-center transition-all duration-300 ${
           collapsed && !mobileOpen ? "p-1.5 justify-center" : "p-4 justify-between"
         }`}
       >
@@ -596,11 +597,11 @@ export default function Sidebar(props: SidebarProps) {
             {props.userInitials}
           </div>
           <div className="flex flex-col min-w-0 whitespace-nowrap">
-            <span className="text-sm font-semibold text-white truncate flex items-center gap-1.5">
+            <span className="text-sm font-semibold text-[var(--color-text)] truncate flex items-center gap-1.5">
               {props.userName}
               <ProBadge pro={props.userPro} locale={props.locale} size="md" />
             </span>
-            <span className="text-xs text-zinc-400">A la par</span>
+            <span className="text-xs text-[var(--color-text-muted)]">A la par</span>
           </div>
         </div>
         <button
@@ -621,7 +622,7 @@ export default function Sidebar(props: SidebarProps) {
               };samesite=lax`;
             }
           }}
-          className={`hover:bg-white/10 rounded-custom text-zinc-400 hover:text-white transition-all duration-300 shrink-0 hidden md:flex items-center justify-center bg-white/5 border border-white/10 ${
+          className={`hover:bg-[var(--color-hover-strong)] rounded-custom text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-all duration-300 shrink-0 hidden md:flex items-center justify-center bg-[var(--color-hover)] border border-[var(--color-border-custom)] ${
             collapsed && !mobileOpen ? "p-2.5 w-full" : "p-2.5"
           }`}
         >
@@ -651,7 +652,7 @@ export default function Sidebar(props: SidebarProps) {
         }`}
       >
         <h3
-          className={`px-2 text-xs font-bold text-zinc-400 uppercase tracking-widest mb-4 whitespace-nowrap transition-opacity duration-200 ${
+          className={`px-2 text-xs font-bold text-[var(--color-text-muted)] uppercase tracking-widest mb-4 whitespace-nowrap transition-opacity duration-200 ${
             collapsed && !mobileOpen ? "opacity-0 h-0" : "opacity-100"
           }`}
         >
@@ -671,7 +672,7 @@ export default function Sidebar(props: SidebarProps) {
                   }}
                   className={`w-full flex items-center rounded-custom ${
                     collapsed && !mobileOpen ? "justify-center p-2.5" : "gap-3 px-3 py-2.5"
-                  } bg-white/5 border border-white/10 text-white`}
+                  } bg-[var(--color-hover)] border border-[var(--color-border-custom)] text-[var(--color-text)]`}
                 >
                   <div
                     className="w-2 h-2 rounded-full flex-shrink-0"
@@ -682,7 +683,7 @@ export default function Sidebar(props: SidebarProps) {
                     value={renameValue}
                     onInput={(e) => setRenameValue(e.currentTarget.value)}
                     onBlur={() => confirmRename(r.id)}
-                    className={`flex-1 min-w-0 bg-white/5 border border-border-field rounded text-sm font-medium text-white p-1 px-2 focus:outline-none focus:ring-1 focus:ring-primary-text ${
+                    className={`flex-1 min-w-0 bg-[var(--color-hover)] border border-border-field rounded text-sm font-medium text-[var(--color-text)] p-1 px-2 focus:outline-none focus:ring-1 focus:ring-primary-text ${
                       collapsed && !mobileOpen ? "opacity-0 w-0 p-0" : ""
                     }`}
                     autoFocus
@@ -715,8 +716,8 @@ export default function Sidebar(props: SidebarProps) {
                           ? ""
                           : "collapsed-row-inactive border border-transparent"
                         : r.id === activeRegistryId
-                          ? "row-active bg-white/[0.06] border border-white/10 text-white"
-                          : "border border-transparent hover:bg-white/5 hover:border-white/10 text-zinc-300 hover:text-white"
+                          ? "row-active bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] text-[var(--color-text)]"
+                          : "border border-transparent hover:bg-[var(--color-hover)] hover:border-[var(--color-border-custom)] text-[var(--color-text-secondary)] hover:text-[var(--color-text)]"
                   }`}
                   style={
                     collapsed && !mobileOpen && !isPending && r.id === activeRegistryId
@@ -792,7 +793,7 @@ export default function Sidebar(props: SidebarProps) {
                           e.stopPropagation();
                           startRename(r.id, r.name);
                         }}
-                        className="p-2 hover:bg-white/10 rounded text-zinc-400 hover:text-white transition-colors"
+                        className="p-2 hover:bg-[var(--color-hover-strong)] rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
                         title={t("sidebar.rename")}
                         aria-label={t("sidebar.rename")}
                       >
@@ -818,7 +819,7 @@ export default function Sidebar(props: SidebarProps) {
                           e.stopPropagation();
                           setShowSplitConfig(r.id);
                         }}
-                        className="p-2 hover:bg-white/10 rounded text-zinc-400 hover:text-white transition-colors text-sm font-bold"
+                        className="p-2 hover:bg-[var(--color-hover-strong)] rounded text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-sm font-bold"
                         title={t("sidebar.default_split")}
                         aria-label={t("sidebar.default_split")}
                       >
@@ -832,7 +833,7 @@ export default function Sidebar(props: SidebarProps) {
                           e.stopPropagation();
                           handleDeleteRegistry(r.id);
                         }}
-                        className="p-2 hover:bg-red-500/20 rounded text-zinc-400 hover:text-red-400 transition-colors"
+                        className="p-2 hover:bg-[var(--color-accent-negative)]/20 rounded text-[var(--color-text-muted)] hover:text-[var(--color-accent-negative)] transition-colors"
                         title={t("sidebar.delete")}
                         aria-label={t("sidebar.delete")}
                       >
@@ -870,7 +871,7 @@ export default function Sidebar(props: SidebarProps) {
             onClick={() => {
               setShowInvite(true);
             }}
-            className={`w-full flex items-center bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 rounded-custom text-sm font-semibold text-emerald-400 transition-all duration-300 ${
+            className={`w-full flex items-center bg-[var(--color-accent-positive)]/10 hover:bg-[var(--color-accent-positive)]/20 border border-[var(--color-accent-positive)]/20 rounded-custom text-sm font-semibold text-[var(--color-accent-positive)] transition-all duration-300 ${
               collapsed && !mobileOpen ? "justify-center p-2.5" : "justify-center gap-2 py-2.5 px-3"
             }`}
           >
@@ -905,7 +906,7 @@ export default function Sidebar(props: SidebarProps) {
               setMobileOpen(false);
               setEntitiesOpen(true);
             }}
-            className={`w-full flex items-center bg-white/5 hover:bg-white/10 border border-white/10 rounded-custom text-sm font-semibold text-white justify-center ${
+            className={`w-full flex items-center bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] rounded-custom text-sm font-semibold text-[var(--color-text)] justify-center ${
               collapsed && !mobileOpen ? "p-2.5" : "gap-2 py-2.5 px-3"
             }`}
             title={t("sidebar.third_parties")}
@@ -925,14 +926,14 @@ export default function Sidebar(props: SidebarProps) {
       )}
 
       <div
-        className={`border-t border-white/10 space-y-2 transition-all duration-300 ${
+        className={`border-t border-[var(--color-border-custom)] space-y-2 transition-all duration-300 ${
           collapsed && !mobileOpen ? "p-1.5" : "p-4"
         }`}
       >
         <button
           type="button"
           onClick={() => setShowNewRegistry(true)}
-          className={`w-full flex items-center bg-white/5 hover:bg-white/10 border border-white/10 rounded-custom text-sm font-semibold text-white transition-all duration-300 ${
+          className={`w-full flex items-center bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] rounded-custom text-sm font-semibold text-[var(--color-text)] transition-all duration-300 ${
             collapsed && !mobileOpen ? "justify-center p-2.5" : "justify-center gap-2 py-3 px-4"
           }`}
         >
@@ -950,14 +951,15 @@ export default function Sidebar(props: SidebarProps) {
         {props.showUpgrade && activeRegistryId && (
           <UpgradeButton locale={props.locale ?? "es"} collapsed={collapsed && !mobileOpen} />
         )}
-        {(!collapsed || mobileOpen) && (
-          <LocaleToggle locale={props.locale ?? "es"} full className="my-1" />
-        )}
+        <div className={`flex items-center gap-2 my-1 ${collapsed && !mobileOpen ? "justify-center" : ""}`}>
+          {(!collapsed || mobileOpen) && <LocaleToggle locale={props.locale ?? "es"} full />}
+          <ThemeToggle large={collapsed && !mobileOpen} />
+        </div>
         {!props.isDemo && (
           <button
             type="button"
             onClick={handleLogout}
-            className={`w-full flex items-center bg-white/5 hover:bg-white/10 border border-white/10 rounded-custom text-sm font-semibold text-zinc-400 hover:text-red-400 transition-all duration-300 ${
+            className={`w-full flex items-center bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] rounded-custom text-sm font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-accent-negative)] transition-all duration-300 ${
               collapsed && !mobileOpen ? "justify-center p-2.5" : "justify-center gap-2 py-2.5 px-4"
             }`}
           >
@@ -1006,13 +1008,13 @@ export default function Sidebar(props: SidebarProps) {
       <aside
         className={`hidden md:flex ${
           collapsed ? "w-16" : "w-72"
-        } bg-[#0a0a0a] border-r border-white/10 flex-col h-full overflow-hidden transition-[width] duration-300`}
+        } bg-[var(--color-surface)] border-r border-[var(--color-border-custom)] flex-col h-full overflow-hidden transition-[width] duration-300`}
       >
         {sidebarContent}
       </aside>
 
       <aside
-        className={`md:hidden fixed top-0 left-0 z-50 w-72 bg-[#0a0a0a] border-r border-white/10 flex flex-col h-full ${
+        className={`md:hidden fixed top-0 left-0 z-50 w-72 bg-[var(--color-surface)] border-r border-[var(--color-border-custom)] flex flex-col h-full ${
           dragOffset !== null ? "transition-none" : "transition-transform duration-300"
         }`}
         style={{
@@ -1021,13 +1023,13 @@ export default function Sidebar(props: SidebarProps) {
           })`,
         }}
       >
-        <div className="flex items-center justify-between p-4 border-b border-white/10">
-          <span className="text-lg font-bold text-white">{t("sidebar.menu")}</span>
+        <div className="flex items-center justify-between p-4 border-b border-[var(--color-border-custom)]">
+          <span className="text-lg font-bold text-[var(--color-text)]">{t("sidebar.menu")}</span>
           <button
             type="button"
             aria-label={t("common.close")}
             onClick={() => setMobileOpen(false)}
-            className="p-2 hover:bg-white/5 rounded-custom text-zinc-400"
+            className="p-2 hover:bg-[var(--color-hover)] rounded-custom text-[var(--color-text-muted)]"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -1067,7 +1069,7 @@ export default function Sidebar(props: SidebarProps) {
               <button
                 type="button"
                 onClick={closeInviteModal}
-                className="px-6 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+                className="px-6 py-2 text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
               >
                 {t("common.close")}
               </button>
@@ -1087,15 +1089,15 @@ export default function Sidebar(props: SidebarProps) {
             ) : (
               <div className="space-y-3">
                 <div className="text-center">
-                  <p className="text-sm text-zinc-400 mb-2">{t("sidebar.invite_code_label")}</p>
+                  <p className="text-sm text-[var(--color-text-muted)] mb-2">{t("sidebar.invite_code_label")}</p>
                   <div className="flex items-center justify-center gap-2">
-                    <span className="text-3xl font-mono font-bold text-white tracking-widest">
+                    <span className="text-3xl font-mono font-bold text-[var(--color-text)] tracking-widest">
                       {inviteCode}
                     </span>
                     <button
                       type="button"
                       onClick={copyCode}
-                      className="p-2 hover:bg-white/10 rounded-custom text-primary-text transition-colors"
+                      className="p-2 hover:bg-[var(--color-hover-strong)] rounded-custom text-primary-text transition-colors"
                       title={t("sidebar.invite_copy")}
                       aria-label={t("sidebar.invite_copy")}
                     >
@@ -1115,17 +1117,17 @@ export default function Sidebar(props: SidebarProps) {
                     </button>
                   </div>
                   {copied && (
-                    <p className="text-xs text-emerald-400 mt-1">{t("sidebar.invite_copied")}</p>
+                    <p className="text-xs text-[var(--color-accent-positive)] mt-1">{t("sidebar.invite_copied")}</p>
                   )}
                 </div>
-                <p className="text-xs text-zinc-400 text-center">
+                <p className="text-xs text-[var(--color-text-muted)] text-center">
                   {t("sidebar.invite_share", {
                     url: `${globalThis.location.origin}/join/${inviteCode}`,
                   })}
                 </p>
               </div>
             )}
-            {inviteError && <p className="text-sm text-red-300">{inviteError}</p>}
+            {inviteError && <p className="text-sm text-[var(--color-accent-negative)]">{inviteError}</p>}
           </div>
         </Modal>
       )}
@@ -1141,7 +1143,7 @@ export default function Sidebar(props: SidebarProps) {
               <button
                 type="button"
                 onClick={() => setShowNewRegistry(false)}
-                className="px-6 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+                className="px-6 py-2 text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
               >
                 {t("common.cancel")}
               </button>
@@ -1168,7 +1170,7 @@ export default function Sidebar(props: SidebarProps) {
               value={newRegistryName}
               onInput={(e) => setNewRegistryName(e.currentTarget.value)}
               placeholder={t("sidebar.new_placeholder")}
-              className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-white focus:ring-primary-text focus:border-primary-text"
+              className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
               autoFocus
             />
           </form>

@@ -33,7 +33,7 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
         <div className="max-w-2xl mx-auto px-4 py-8">
           <header className="mb-8 flex items-center gap-4">
             <a
-              className="p-2 hover:bg-slate-800 rounded-custom text-slate-400 hover:text-white transition-colors"
+              className="p-2 hover:bg-[var(--color-hover-strong)] rounded-custom text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
               href="/dashboard/history"
               onClick={props.onBack}
             >
@@ -47,8 +47,8 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
               </svg>
             </a>
             <div className="space-y-2">
-              <div className="h-7 w-48 animate-pulse rounded-custom bg-white/[0.06]" />
-              <div className="h-4 w-36 animate-pulse rounded-custom bg-white/[0.06]" />
+              <div className="h-7 w-48 animate-pulse rounded-custom bg-[var(--color-hover-strong)]" />
+              <div className="h-4 w-36 animate-pulse rounded-custom bg-[var(--color-hover-strong)]" />
             </div>
           </header>
           <ExerciseDetailSkeleton />
@@ -61,7 +61,7 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
     return (
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-white mb-2">{t("history.not_found")}</h1>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-2">{t("history.not_found")}</h1>
           <a
             href="/dashboard/history"
             onClick={props.onBack}
@@ -87,7 +87,7 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
       <div className="max-w-2xl mx-auto px-4 py-8">
         <header className="mb-8 flex items-center gap-4">
           <a
-            className="p-2 hover:bg-slate-800 rounded-custom text-slate-400 hover:text-white transition-colors"
+            className="p-2 hover:bg-[var(--color-hover-strong)] rounded-custom text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
             href="/dashboard/history"
             onClick={props.onBack}
           >
@@ -104,7 +104,7 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
             <h1 className="text-2xl font-bold tracking-tight">
               {t("history.cut_label")} {monthYear}
             </h1>
-            <p className="text-slate-400 text-sm">
+            <p className="text-[var(--color-text-muted)] text-sm">
               {exercise.transactionCount === 1
                 ? t("history.movements_one")
                 : t("history.movements_other", { n: exercise.transactionCount })}{" "}
@@ -132,7 +132,9 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
               const recipientUser = recipientSplit
                 ? (participantMap.get(recipientSplit.userId) ?? null)
                 : null;
-              const amountColor = isPayment ? "text-indigo-400" : "text-amber-400";
+              const amountColor = isPayment
+                ? "text-[var(--color-accent-payment)]"
+                : "text-[var(--color-accent-adjustment)]";
               // An ajuste's recipient is the debtor. Cuts made while
               // perform_corte split to the creditor left no debtor — the
               // recipient is the payer — and there is nobody to name.
@@ -155,21 +157,21 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
               return (
                 <div
                   key={tx.id}
-                  className={`relative w-full bg-card p-4 sm:p-5 rounded-custom border-l-4 border border-white/5 flex justify-between items-center gap-3 ${
-                    isPayment ? "border-l-indigo-500" : "border-l-amber-500"
+                  className={`relative w-full bg-card p-4 sm:p-5 rounded-custom border-l-4 border border-[var(--color-border-custom)] flex justify-between items-center gap-3 ${
+                    isPayment ? "border-l-[var(--color-accent-payment)]" : "border-l-[var(--color-accent-adjustment)]"
                   }`}
                 >
-                  <EdgeLabel edge="top" tone={isPayment ? "indigo" : "amber"}>
+                  <EdgeLabel edge="top" tone={isPayment ? "indigo" : "violet"}>
                     {isPayment ? t("tx.badge_payment") : t("tx.badge_adjustment")}
                   </EdgeLabel>
                   <div className="flex flex-col min-w-0">
                     <span
-                      className="text-base sm:text-lg font-semibold text-white truncate"
+                      className="text-base sm:text-lg font-semibold text-[var(--color-text)] truncate"
                       title={tx.description}
                     >
                       {tx.description}
                     </span>
-                    <span className="text-sm text-zinc-400">
+                    <span className="text-sm text-[var(--color-text-muted)]">
                       {formatDate(tx.createdAt, locale)} &bull; {formatTime(tx.createdAt, locale)}
                       {label && (
                         <>
@@ -181,7 +183,7 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
                         <>
                           {" "}
                           &bull;{" "}
-                          <span className="text-slate-400">
+                          <span className="text-[var(--color-text-muted)]">
                             {t("history.linked", { description: relatedDesc })}
                           </span>
                         </>
@@ -210,7 +212,7 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
             return (
               <div
                 key={tx.id}
-                className="relative w-full bg-card p-4 sm:p-5 rounded-custom border border-white/5 flex justify-between items-center gap-3"
+                className="relative w-full bg-card p-4 sm:p-5 rounded-custom border-l-4 border-l-[var(--color-accent-expense)] border border-[var(--color-border-custom)] flex justify-between items-center gap-3"
               >
                 {tx.type === "parcialidad" && tx.installmentCurrent && tx.installmentTotal && (
                   <EdgeLabel edge="bottom" tone="sky">
@@ -222,7 +224,7 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
                 )}
                 <div className="flex flex-col min-w-0">
                   <span
-                    className="text-base sm:text-lg font-semibold text-white truncate"
+                    className="text-base sm:text-lg font-semibold text-[var(--color-text)] truncate"
                     title={tx.description}
                   >
                     {tx.description}
@@ -235,7 +237,7 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
                   />
                 </div>
                 <AmountBlock
-                  tone={isZero ? "text-zinc-400" : isPositive ? "text-emerald-400" : "text-red-400"}
+                  tone={isZero ? "text-[var(--color-text-muted)]" : isPositive ? "text-[var(--color-accent-positive)]" : "text-[var(--color-accent-negative)]"}
                   of={t("tx.of_total", { total: formatMoney(perInstallmentTotal) })}
                 >
                   {isZero ? "" : isPositive ? "+" : "-"}${formatMoney(Math.abs(personalBalance))}

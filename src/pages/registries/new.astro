@@ -25,21 +25,21 @@ const t = (key: string) => translate(locale, key);
           ></path>
         </svg>
       </div>
-      <h1 class="text-2xl font-bold text-white">{t("registry.new")}</h1>
-      <p class="text-zinc-400 text-sm mt-2">
+      <h1 class="text-2xl font-bold text-[var(--color-text)]">{t("registry.new")}</h1>
+      <p class="text-[var(--color-text-muted)] text-sm mt-2">
         {t("registry.new_desc")}
       </p>
     </div>
     <form action="/api/registries" method="POST" class="space-y-5">
       <div>
         <label
-          class="block text-sm font-medium text-zinc-300 mb-1.5"
+          class="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5"
           for="name"
         >
           {t("registry.name_label")}
         </label>
         <input
-          class="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-white focus:ring-primary-text focus:border-primary-text"
+          class="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
           id="name"
           name="name"
           type="text"
@@ -55,7 +55,7 @@ const t = (key: string) => translate(locale, key);
       </button>
       <a
         href="/"
-        class="block text-center text-sm text-zinc-400 hover:text-white transition-colors"
+        class="block text-center text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
       >
         {t("common.cancel")}
       </a>

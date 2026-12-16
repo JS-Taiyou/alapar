@@ -103,10 +103,10 @@ export default function AuthCallback(props: AuthCallbackProps) {
         {error}
       </div>
       <details className="mb-6">
-        <summary className="text-xs text-zinc-400 cursor-pointer hover:text-zinc-300 transition-colors">
+        <summary className="text-xs text-[var(--color-text-muted)] cursor-pointer hover:text-[var(--color-text-secondary)] transition-colors">
           {t("auth_callback.technical_details")}
         </summary>
-        <pre className="text-xs text-zinc-400 bg-background mt-2 p-3 rounded-custom overflow-auto text-left whitespace-pre-wrap break-all">
+        <pre className="text-xs text-[var(--color-text-muted)] bg-background mt-2 p-3 rounded-custom overflow-auto text-left whitespace-pre-wrap break-all">
           {debug}
         </pre>
       </details>
@@ -134,7 +134,7 @@ export default function AuthCallback(props: AuthCallbackProps) {
           d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
         />
       </svg>
-      <p className="text-zinc-300 text-sm font-medium">{t("auth_callback.authenticating")}</p>
+      <p className="text-[var(--color-text-secondary)] text-sm font-medium">{t("auth_callback.authenticating")}</p>
     </div>
   );
 }

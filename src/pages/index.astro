@@ -13,7 +13,7 @@ const t = (key: string) => translate(locale, key);
     <div class="absolute top-4 right-4 z-20 flex items-center gap-3">
       <a
         href="/pricing"
-        class="text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+        class="text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
       >
         {t("pricing.title")}
       </a>
@@ -28,24 +28,24 @@ const t = (key: string) => translate(locale, key);
           viewBox="0 0 24 24"
         >
           <path
-            d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
+            d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0zM15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
             stroke-linecap="round"
             stroke-linejoin="round"
             stroke-width="2"
           ></path>
         </svg>
       </div>
-      <h1 class="text-4xl font-bold tracking-tight text-white mb-2">
+      <h1 class="text-4xl font-bold tracking-tight text-[var(--color-text)] mb-2">
         {t("app.name")}
       </h1>
-      <p class="text-zinc-400 text-lg max-w-md mx-auto">
+      <p class="text-[var(--color-text-muted)] text-lg max-w-md mx-auto">
         {t("app.tagline")}
       </p>
     </header>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl z-10">
       <a
         href="/registries/new"
-        class="group relative bg-surface p-8 border border-white/10 rounded-custom hover:border-primary-text transition-all duration-300 hover:shadow-2xl hover:shadow-primary/10 text-left"
+        class="group relative bg-surface p-8 border border-[var(--color-border-custom)] rounded-custom hover:border-primary-text transition-all duration-300 hover:shadow-2xl hover:shadow-primary/10 text-left"
       >
         <div class="mb-6 inline-block p-4 bg-primary/10 rounded-full text-primary-text group-hover:bg-primary group-hover:text-white transition-colors duration-300">
           <svg
@@ -62,10 +62,10 @@ const t = (key: string) => translate(locale, key);
             ></path>
           </svg>
         </div>
-        <h2 class="text-2xl font-semibold text-white mb-2">
+        <h2 class="text-2xl font-semibold text-[var(--color-text)] mb-2">
           {t("landing.new_registry")}
         </h2>
-        <p class="text-zinc-400">
+        <p class="text-[var(--color-text-muted)]">
           {t("landing.new_registry_desc")}
         </p>
         <div class="mt-6 flex items-center text-primary-text font-medium">
@@ -85,8 +85,8 @@ const t = (key: string) => translate(locale, key);
           </svg>
         </div>
       </a>
-      <div class="group relative bg-surface p-8 border border-white/10 rounded-custom hover:border-emerald-500/50 transition-all duration-300 hover:shadow-2xl hover:shadow-emerald-500/10 text-left">
-        <div class="mb-6 inline-block p-4 bg-emerald-500/10 rounded-full text-emerald-400 group-hover:bg-emerald-700 group-hover:text-white transition-colors duration-300">
+      <div class="group relative bg-surface p-8 border border-[var(--color-border-custom)] rounded-custom hover:border-[var(--color-accent-positive)]/50 transition-all duration-300 hover:shadow-2xl hover:shadow-[var(--color-accent-positive)]/10 text-left">
+        <div class="mb-6 inline-block p-4 bg-[var(--color-accent-positive)]/10 rounded-full text-[var(--color-accent-positive)] group-hover:bg-[var(--color-accent-positive)] group-hover:text-[var(--color-background)] transition-colors duration-300">
           <svg
             class="h-8 w-8"
             fill="none"
@@ -101,16 +101,16 @@ const t = (key: string) => translate(locale, key);
             ></path>
           </svg>
         </div>
-        <h2 class="text-2xl font-semibold text-white mb-2">
+        <h2 class="text-2xl font-semibold text-[var(--color-text)] mb-2">
           {t("landing.join_registry")}
         </h2>
-        <p class="text-zinc-400 mb-4">
+        <p class="text-[var(--color-text-muted)] mb-4">
           {t("landing.join_registry_desc")}
         </p>
         <JoinCodeForm locale={locale} client:load />
       </div>
     </div>
-    <footer class="absolute bottom-8 text-zinc-400 text-sm">
+    <footer class="absolute bottom-8 text-[var(--color-text-muted)] text-sm">
       <p>{t("landing.copyright")}</p>
     </footer>
   </main>

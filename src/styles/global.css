@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @plugin "daisyui";
 
+/* Use data-theme="dark" for Tailwind's dark: variant instead of the OS preference. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* Self-hosted Sora variable font (300–700), cached by the Service Worker. */
 @font-face {
   font-family: "Sora";
@@ -49,6 +52,61 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.02);
   --shadow-raised: 0 2px 4px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-overlay: 0 4px 8px rgba(0, 0, 0, 0.45), 0 24px 64px rgba(0, 0, 0, 0.55);
+
+  /* Semantic transaction accents */
+  --color-accent-payment: #818cf8;
+  --color-accent-expense: #fbbf24;
+  --color-accent-adjustment: #a855f7;
+  --color-accent-positive: #34d399;
+  --color-accent-negative: #f87171;
+
+  /* Text hierarchy */
+  --color-text: #f8fafc;
+  --color-text-secondary: #a1a1aa;
+  --color-text-muted: #71717a;
+  --color-hover: rgba(255, 255, 255, 0.05);
+  --color-hover-strong: rgba(255, 255, 255, 0.1);
+
+  /* Scroll-to-focus highlight */
+  --color-highlight-soft: rgba(59, 130, 246, 0.22);
+  --color-highlight-strong: rgba(59, 130, 246, 0.35);
+  --color-highlight-glow: rgba(59, 130, 246, 0.18);
+}
+
+/* Light theme overrides */
+html[data-theme="light"] {
+  --color-primary: #2563eb;
+  --color-primary-light: #3b82f6;
+  --color-primary-dark: #1d4ed8;
+  --color-background: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-card: #ffffff;
+  --color-border-custom: #e5e7eb;
+  --color-primary-text: #2563eb;
+  --color-border-field: #d1d5db;
+  --color-ring: #2563eb;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.03);
+  --shadow-raised: 0 4px 12px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --shadow-overlay: 0 12px 40px rgba(0, 0, 0, 0.15);
+
+  --color-accent-payment: #4f46e5;
+  --color-accent-expense: #f59e0b;
+  --color-accent-adjustment: #9333ea;
+  --color-accent-positive: #059669;
+  --color-accent-negative: #dc2626;
+
+  --color-text: #111827;
+  --color-text-secondary: #4b5563;
+  --color-text-muted: #6b7280;
+  --color-hover: rgba(0, 0, 0, 0.04);
+  --color-hover-strong: rgba(0, 0, 0, 0.08);
+
+  /* Scroll-to-focus highlight */
+  --color-highlight-soft: rgba(37, 99, 235, 0.12);
+  --color-highlight-strong: rgba(37, 99, 235, 0.2);
+  --color-highlight-glow: rgba(37, 99, 235, 0.08);
 }
 
 /* DaisyUI dark theme overrides */
@@ -74,6 +132,22 @@
     --er: 0 84% 60%;
     --bc: 0 0% 95%;
   }
+  [data-theme="light"] {
+    --p: 221 83% 53%; /* primary - blue #2563eb */
+    --pf: 221 83% 48%;
+    --pc: 0 0% 100%;
+    --s: 174 62% 40%;
+    --a: 142 71% 45%;
+    --n: 240 6% 10%;
+    --b1: 220 14% 96%; /* base - background */
+    --b2: 0 0% 100%; /* surface */
+    --b3: 0 0% 100%; /* card */
+    --in: 198 93% 60%;
+    --su: 142 71% 45%;
+    --wa: 45 93% 55%;
+    --er: 0 84% 60%;
+    --bc: 240 6% 10%;
+  }
   /* daisyUI defines --color-primary in this same base layer, and its rule
      comes after the block above, so it beat the @theme palette and every
      bg-primary rendered daisyUI's stock violet. The `html` prefix out-ranks
@@ -82,6 +156,11 @@
     --color-primary: #093eaa;
     --color-primary-light: #1e5cd9;
     --color-primary-dark: #062d7c;
+  }
+  html[data-theme="light"] {
+    --color-primary: #2563eb;
+    --color-primary-light: #3b82f6;
+    --color-primary-dark: #1d4ed8;
   }
 }
 
@@ -94,6 +173,45 @@
     @apply bg-white/5 hover:bg-white/10 border border-white/10 text-white
       transition-all duration-150 active:scale-[0.98];
   }
+  .btn-outline-payment {
+    @apply bg-transparent border font-semibold transition-all duration-150 active:scale-[0.98];
+    border-color: var(--color-accent-payment);
+    color: var(--color-accent-payment);
+  }
+  .btn-outline-payment:hover {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+  }
+  .btn-outline-expense {
+    @apply bg-transparent border font-semibold transition-all duration-150 active:scale-[0.98];
+    border-color: var(--color-accent-expense);
+    color: var(--color-accent-expense);
+  }
+  .btn-outline-expense:hover {
+    background-color: #fbbf24;
+    border-color: #fbbf24;
+    color: #111827;
+  }
+  .fab-payment {
+    background-color: #4f46e5;
+    border-color: #4f46e5;
+    color: #ffffff;
+  }
+  .fab-payment:hover {
+    background-color: #4338ca;
+    border-color: #4338ca;
+  }
+  .fab-expense {
+    background-color: #fbbf24;
+    border-color: #fbbf24;
+    color: #111827;
+  }
+  .fab-expense:hover {
+    background-color: #f59e0b;
+    border-color: #f59e0b;
+  }
+
   .card-surface {
     @apply bg-surface border border-white/10 rounded-custom shadow-card;
   }
@@ -106,7 +224,7 @@
 html,
 body {
   background-color: var(--color-background);
-  color: #f8fafc;
+  color: var(--color-text);
   font-family: var(--font-sans);
 }
 
@@ -196,35 +314,35 @@ select:focus-visible {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border-custom);
   border-radius: var(--radius-custom);
-  color: #e2e8f0;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  color: var(--color-text);
+  box-shadow: var(--shadow-overlay);
   font-family: var(--font-sans);
 }
 .driver-popover.alapar-popover .driver-popover-title {
-  color: #f8fafc;
+  color: var(--color-text);
   font-size: 1rem;
   font-weight: 600;
 }
 .driver-popover.alapar-popover .driver-popover-description {
-  color: #94a3b8;
+  color: var(--color-text-secondary);
   font-size: 0.875rem;
   line-height: 1.6;
 }
 .driver-popover.alapar-popover .driver-popover-close-btn {
-  color: #475569;
+  color: var(--color-text-muted);
 }
 .driver-popover.alapar-popover .driver-popover-close-btn:hover,
 .driver-popover.alapar-popover .driver-popover-close-btn:focus {
-  color: #94a3b8;
+  color: var(--color-text);
 }
 .driver-popover.alapar-popover .driver-popover-progress-text {
-  color: #475569;
+  color: var(--color-text-muted);
   font-size: 0.75rem;
 }
 .driver-popover.alapar-popover .driver-popover-footer-btn {
   background-color: transparent;
   border: 1px solid var(--color-border-custom);
-  color: #94a3b8;
+  color: var(--color-text-secondary);
   border-radius: var(--radius-custom);
   padding: 5px 14px;
   font-size: 0.8rem;
@@ -232,9 +350,9 @@ select:focus-visible {
   transition: all 0.15s;
 }
 .driver-popover.alapar-popover .driver-popover-footer-btn:hover {
-  background-color: rgba(255, 255, 255, 0.05);
+  background-color: var(--color-hover);
   border-color: var(--color-primary);
-  color: #f8fafc;
+  color: var(--color-text);
 }
 /* Style the "next/done" button as primary */
 .driver-popover.alapar-popover .driver-popover-navigation-btns button:last-child {
@@ -292,20 +410,20 @@ input[type="number"] {
     box-shadow: none;
   }
   15% {
-    background-color: rgba(9, 62, 170, 0.15);
-    box-shadow: inset 0 0 30px rgba(9, 62, 170, 0.1);
+    background-color: var(--color-highlight-soft);
+    box-shadow: inset 0 0 30px var(--color-highlight-glow);
   }
   30% {
-    background-color: rgba(9, 62, 170, 0.25);
-    box-shadow: inset 0 0 40px rgba(9, 62, 170, 0.15);
+    background-color: var(--color-highlight-strong);
+    box-shadow: inset 0 0 40px var(--color-highlight-glow);
   }
   50% {
-    background-color: rgba(9, 62, 170, 0.12);
-    box-shadow: inset 0 0 20px rgba(9, 62, 170, 0.08);
+    background-color: var(--color-highlight-soft);
+    box-shadow: inset 0 0 20px var(--color-highlight-glow);
   }
   70% {
-    background-color: rgba(9, 62, 170, 0.2);
-    box-shadow: inset 0 0 35px rgba(9, 62, 170, 0.12);
+    background-color: var(--color-highlight-strong);
+    box-shadow: inset 0 0 35px var(--color-highlight-glow);
   }
   100% {
     background-color: transparent;
@@ -316,6 +434,20 @@ input[type="number"] {
 .highlight-pulse > :first-child {
   animation: highlight-pulse 2s ease-out forwards;
   border-radius: var(--radius-custom);
+}
+
+/* Transaction hover: tint the whole card with its accent color */
+.tx-hover-payment:hover {
+  background-color: color-mix(in srgb, var(--color-accent-payment) 8%, transparent);
+  border-color: var(--color-accent-payment);
+}
+.tx-hover-expense:hover {
+  background-color: color-mix(in srgb, var(--color-accent-expense) 8%, transparent);
+  border-color: var(--color-accent-expense);
+}
+.tx-hover-adjustment:hover {
+  background-color: color-mix(in srgb, var(--color-accent-adjustment) 8%, transparent);
+  border-color: var(--color-accent-adjustment);
 }
 
 /* Animation utilities */

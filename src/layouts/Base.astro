@@ -26,6 +26,16 @@ const { title = "A la par", transitions = true, frame = false } = Astro.props;
 <!doctype html>
 <html data-theme="dark" class={frame ? "h-full" : undefined}>
   <head>
+    <script is:inline>
+      (function () {
+        try {
+          const stored = localStorage.getItem("alapar-theme");
+          if (stored === "light" || stored === "dark") {
+            document.documentElement.dataset.theme = stored;
+          }
+        } catch (_) {}
+      })();
+    </script>
     {transitions && <ClientRouter />}
     <meta charset="utf-8" />
     <meta

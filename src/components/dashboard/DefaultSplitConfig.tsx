@@ -137,7 +137,7 @@ export default function DefaultSplitConfig(props: DefaultSplitConfigProps) {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="w-full flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-custom text-sm font-semibold text-white justify-center py-2.5 px-3"
+          className="w-full flex items-center gap-2 bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] rounded-custom text-sm font-semibold text-[var(--color-text)] justify-center py-2.5 px-3"
         >
           <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -175,7 +175,7 @@ export default function DefaultSplitConfig(props: DefaultSplitConfigProps) {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="px-6 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+                  className="px-6 py-2 text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
                 >
                   {t("common.cancel")}
                 </button>
@@ -195,14 +195,14 @@ export default function DefaultSplitConfig(props: DefaultSplitConfigProps) {
             {error && <p className="text-sm text-red-300">{error}</p>}
             {success && <p className="text-sm text-emerald-300">{t("default_split.saved")}</p>}
 
-            <div className="border border-white/10 rounded-custom overflow-hidden">
+            <div className="border border-[var(--color-border-custom)] rounded-custom overflow-hidden">
               <table className="w-full text-left border-collapse">
-                <thead className="bg-white/5">
+                <thead className="bg-[var(--color-hover)]">
                   <tr>
-                    <th className="px-4 py-3 text-xs font-semibold text-zinc-400">
+                    <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)]">
                       {t("default_split.member_header")}
                     </th>
-                    <th className="px-4 py-3 text-xs font-semibold text-zinc-400 w-32 text-right">
+                    <th className="px-4 py-3 text-xs font-semibold text-[var(--color-text-muted)] w-32 text-right">
                       %
                     </th>
                   </tr>
@@ -220,7 +220,7 @@ export default function DefaultSplitConfig(props: DefaultSplitConfigProps) {
                             >
                               {userInitials}
                             </div>
-                            <span className="text-sm font-medium text-white flex items-center gap-1.5">
+                            <span className="text-sm font-medium text-[var(--color-text)] flex items-center gap-1.5">
                               {user.name}
                               <ProBadge pro={user.pro} locale={props.locale} />
                             </span>
@@ -229,7 +229,7 @@ export default function DefaultSplitConfig(props: DefaultSplitConfigProps) {
                         <td className="px-4 py-3">
                           <div className="flex items-center justify-end">
                             <input
-                              className="w-16 bg-transparent border-0 text-right text-sm font-medium text-white focus:ring-0 p-0"
+                              className="w-16 bg-transparent border-0 text-right text-sm font-medium text-[var(--color-text)] focus:ring-0 p-0"
                               type="text"
                               inputMode="decimal"
                               value={percentages[user.id] ?? 0}
@@ -241,21 +241,21 @@ export default function DefaultSplitConfig(props: DefaultSplitConfigProps) {
                                 autoComplement(user.id);
                               }}
                             />
-                            <span className="ml-1 text-zinc-400">%</span>
+                            <span className="ml-1 text-[var(--color-text-muted)]">%</span>
                           </div>
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
-                <tfoot className="bg-white/5">
+                <tfoot className="bg-[var(--color-hover)]">
                   <tr>
-                    <td className="px-4 py-2 text-xs font-bold text-zinc-400 italic">
+                    <td className="px-4 py-2 text-xs font-bold text-[var(--color-text-muted)] italic">
                       {t("modal.total_header")}
                     </td>
                     <td
                       className={`px-4 py-2 text-right text-xs font-bold ${
-                        isValid ? "text-white" : "text-red-400"
+                        isValid ? "text-[var(--color-text)]" : "text-red-400"
                       }`}
                     >
                       {total.toFixed(1)}%
@@ -268,7 +268,7 @@ export default function DefaultSplitConfig(props: DefaultSplitConfigProps) {
             <button
               type="button"
               onClick={resetToEqual}
-              className="text-xs text-zinc-400 hover:text-white transition-colors"
+              className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
             >
               {t("default_split.reset")}
             </button>

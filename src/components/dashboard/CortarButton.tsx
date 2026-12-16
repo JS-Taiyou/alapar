@@ -51,8 +51,10 @@ export default function CortarButton(props: CortarButtonProps) {
           if (canCut) setShowModal(true);
         }}
         disabled={!canCut}
-        className={`px-4 py-2 sm:px-6 sm:py-3 text-sm sm:text-base rounded-custom font-semibold text-white shadow-lg transition-opacity ${
-          canCut ? "bg-primary hover:opacity-90" : "bg-slate-700 opacity-50 cursor-not-allowed"
+        className={`px-4 py-2 sm:px-6 sm:py-3 text-sm sm:text-base rounded-custom font-semibold shadow-lg transition-opacity ${
+          canCut
+            ? "bg-primary hover:opacity-90 text-white"
+            : "bg-[var(--color-surface)] opacity-50 cursor-not-allowed text-[var(--color-text-muted)]"
         }`}
       >
         {t("cortar.button")}
@@ -69,7 +71,7 @@ export default function CortarButton(props: CortarButtonProps) {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="px-6 py-2 text-sm font-semibold text-zinc-300 hover:text-white transition-colors"
+                className="px-6 py-2 text-sm font-semibold text-[var(--color-text-secondary)] hover:text-[var(--color-text)] transition-colors"
               >
                 {t("common.cancel")}
               </button>
@@ -85,7 +87,7 @@ export default function CortarButton(props: CortarButtonProps) {
           }
         >
           <div className="p-6">
-            <p className="text-sm text-zinc-300">{t("cortar.body")}</p>
+            <p className="text-sm text-[var(--color-text-secondary)]">{t("cortar.body")}</p>
           </div>
         </Modal>
       )}

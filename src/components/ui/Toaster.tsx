@@ -20,7 +20,7 @@ export default function Toaster() {
           <div
             key={toast.id}
             role="status"
-            className="animate-slide-in-right pointer-events-auto flex items-center gap-3 max-w-sm bg-surface border border-white/10 rounded-custom shadow-raised px-4 py-3"
+            className="animate-slide-in-right pointer-events-auto flex items-center gap-3 max-w-sm bg-surface border border-[var(--color-border-custom)] rounded-custom shadow-raised px-4 py-3"
           >
             <svg
               className="w-5 h-5 shrink-0 text-primary-text"
@@ -35,10 +35,10 @@ export default function Toaster() {
                 strokeWidth="2"
               />
             </svg>
-            <span className="text-sm text-zinc-200">{t(toast.messageKey)}</span>
+            <span className="text-sm text-[var(--color-text)]">{t(toast.messageKey)}</span>
             <a
               href="/pricing"
-              className="text-sm font-semibold text-primary-text hover:text-white transition-colors shrink-0"
+              className="text-sm font-semibold text-primary-text hover:text-[var(--color-text)] transition-colors shrink-0"
             >
               {t("billing.view_plans")} →
             </a>
@@ -46,7 +46,7 @@ export default function Toaster() {
               type="button"
               aria-label={t("common.close")}
               onClick={() => dismissToast(toast.id)}
-              className="text-zinc-400 hover:text-white transition-colors shrink-0"
+              className="text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors shrink-0"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path

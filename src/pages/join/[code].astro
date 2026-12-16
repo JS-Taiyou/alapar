@@ -36,9 +36,9 @@ const escapedCode = code.replace(
   {!inv
     ? (
       <AuthCardLayout centered>
-        <div class="inline-flex items-center justify-center p-3 bg-red-500/20 rounded-custom mb-4">
+        <div class="inline-flex items-center justify-center p-3 bg-[var(--color-accent-negative)]/20 rounded-custom mb-4">
           <svg
-            class="h-8 w-8 text-red-400"
+            class="h-8 w-8 text-[var(--color-accent-negative)]"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -51,13 +51,13 @@ const escapedCode = code.replace(
             ></path>
           </svg>
         </div>
-        <h1 class="text-2xl font-bold text-white mb-2">
+        <h1 class="text-2xl font-bold text-[var(--color-text)] mb-2">
           {t("join.not_found")}
         </h1>
         <p
-          class="text-slate-400 mb-6"
+          class="text-[var(--color-text-muted)] mb-6"
           set:html={t("join.not_found_desc", {
-            code: `<span class="font-mono text-white">${escapedCode}</span>`,
+            code: `<span class="font-mono text-[var(--color-text)]">${escapedCode}</span>`,
           })}
         />
         <a
@@ -70,9 +70,9 @@ const escapedCode = code.replace(
     )
     : (
       <AuthCardLayout centered>
-        <div class="inline-flex items-center justify-center p-3 bg-emerald-500/20 rounded-custom mb-4">
+        <div class="inline-flex items-center justify-center p-3 bg-[var(--color-accent-positive)]/20 rounded-custom mb-4">
           <svg
-            class="h-8 w-8 text-emerald-400"
+            class="h-8 w-8 text-[var(--color-accent-positive)]"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -85,16 +85,16 @@ const escapedCode = code.replace(
             ></path>
           </svg>
         </div>
-        <h1 class="text-2xl font-bold text-white mb-2">
+        <h1 class="text-2xl font-bold text-[var(--color-text)] mb-2">
           {t("join.join_registry", { name: inv.registryName })}
         </h1>
-        <p class="text-slate-400 mb-6">
+        <p class="text-[var(--color-text-muted)] mb-6">
           {t("join.invited_desc")}
         </p>
 
         {isInvalid
           ? (
-            <div class="text-sm text-red-400 bg-red-400/10 border border-red-400/20 rounded-custom px-4 py-3">
+            <div class="text-sm text-[var(--color-accent-negative)] bg-[var(--color-accent-negative)]/10 border border-[var(--color-accent-negative)]/20 rounded-custom px-4 py-3">
               {isExpired && t("join.expired")}
               {isRevoked && t("join.revoked")}
               {isMaxed && t("join.max_uses")}
@@ -112,7 +112,7 @@ const escapedCode = code.replace(
               </a>
               <a
                 href={`/signup?redirect=/join/${inv.code}`}
-                class="block w-full py-3 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-semibold rounded-custom transition-all"
+                class="block w-full py-3 bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] text-[var(--color-text)] font-semibold rounded-custom transition-all"
               >
                 {t("join.create_account")}
               </a>

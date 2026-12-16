@@ -129,20 +129,20 @@ export default function Modal(props: ModalProps) {
         aria-label={typeof props.title === "string" ? props.title : undefined}
         tabIndex={-1}
         onKeyDown={keepTabInside}
-        className={`animate-modal-in bg-surface border border-white/10 w-full ${
+        className={`animate-modal-in bg-surface border border-[var(--color-border-custom)] w-full ${
           props.widthClass ?? "max-w-md"
         } rounded-custom shadow-overlay flex flex-col overflow-hidden`}
       >
-        <header className="px-4 py-3 sm:px-6 sm:py-4 border-b border-border-custom flex justify-between items-center gap-3">
+        <header className="px-4 py-3 sm:px-6 sm:py-4 border-b border-[var(--color-border-custom)] flex justify-between items-center gap-3">
           <div className="min-w-0">
-            <h2 className="text-xl font-bold text-white">{props.title}</h2>
-            {props.subtitle && <p className="text-sm text-zinc-400 mt-1">{props.subtitle}</p>}
+            <h2 className="text-xl font-bold text-[var(--color-text)]">{props.title}</h2>
+            {props.subtitle && <p className="text-sm text-[var(--color-text-muted)] mt-1">{props.subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={props.onClose}
             aria-label={props.closeLabel}
-            className="text-zinc-400 hover:text-white transition-colors shrink-0"
+            className="text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors shrink-0"
           >
             <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -156,7 +156,7 @@ export default function Modal(props: ModalProps) {
         </header>
         {props.children}
         {props.footer && (
-          <footer className="px-4 py-3 sm:px-6 sm:py-4 border-t border-border-custom bg-white/5 flex justify-between items-center gap-3">
+          <footer className="px-4 py-3 sm:px-6 sm:py-4 border-t border-[var(--color-border-custom)] bg-[var(--color-hover)] flex justify-between items-center gap-3">
             {props.footer}
           </footer>
         )}

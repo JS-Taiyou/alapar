@@ -19,13 +19,14 @@ import { formatDate, formatTime, t as translate, type Locale } from "../../lib/i
  */
 export function EdgeLabel(props: {
   edge: "top" | "bottom";
-  tone: "amber" | "indigo" | "sky";
+  tone: "amber" | "indigo" | "sky" | "violet";
   children: ReactNode;
 }) {
   const tone = {
     amber: "text-amber-300",
     indigo: "text-indigo-300",
     sky: "text-sky-300",
+    violet: "text-violet-300",
   }[props.tone];
   return (
     <span
@@ -53,29 +54,23 @@ export function PaidByMeta(props: {
   locale?: Locale;
 }) {
   const locale = props.locale ?? "es";
-  const badge = `text-xs px-1.5 py-0.5 rounded ${
+  const badge = `text-xs px-1.5 py-0.5 rounded font-bold ${
     props.isPaidByMe
-      ? "bg-emerald-500/20 text-emerald-400"
-      : "bg-slate-300 text-slate-800 font-bold"
+      ? "bg-emerald-50 text-black dark:bg-emerald-400/30 dark:text-emerald-300"
+      : "bg-slate-200 text-slate-700 dark:bg-slate-300 dark:text-slate-800"
   }`;
   const name = props.isPaidByMe ? translate(locale, "tx.paid_by_you") : props.paidByUser?.name;
 
   return (
-    <div className="text-sm text-zinc-400">
-      <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:inline">
+    <div className="text-sm text-[var(--color-text-muted)]">
+      <div className="flex flex-col gap-1">
         <span className="shrink-0">
           {formatDate(props.createdAt, locale)} &bull; {formatTime(props.createdAt, locale)}
         </span>
         {props.paidByUser && name && (
-          <>
-            <span className="hidden sm:inline">
-              {" • "}
-              <span className={badge}>{name}</span>
-            </span>
-            <span className={`min-w-0 truncate sm:hidden ${badge}`}>{name}</span>
-          </>
+          <span className={`inline-flex w-fit ${badge}`}>{name}</span>
         )}
-      </span>
+      </div>
     </div>
   );
 }

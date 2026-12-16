@@ -219,11 +219,11 @@ export default function AuthForm(props: AuthFormProps) {
         <>
           {props.mode === "signup" && (
             <div>
-              <label className="block text-sm font-medium text-zinc-300 mb-1.5" htmlFor="name">
+              <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="name">
                 {t("auth.name")}
               </label>
               <input
-                className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-white focus:ring-primary-text focus:border-primary-text"
+                className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
                 id="name"
                 type="text"
                 placeholder={t("auth.name_placeholder")}
@@ -234,11 +234,11 @@ export default function AuthForm(props: AuthFormProps) {
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1.5" htmlFor="email">
+            <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="email">
               {t("auth.email")}
             </label>
             <input
-              className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-white focus:ring-primary-text focus:border-primary-text"
+              className="block w-full px-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
               id="email"
               type="email"
               placeholder={t("auth.email_placeholder")}
@@ -248,12 +248,12 @@ export default function AuthForm(props: AuthFormProps) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-1.5" htmlFor="password">
+            <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="password">
               {t("auth.password")}
             </label>
             <div className="relative">
               <input
-                className="block w-full px-4 py-2.5 pr-11 bg-background border border-border-field rounded-custom text-white focus:ring-primary-text focus:border-primary-text"
+                className="block w-full px-4 py-2.5 pr-11 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
                 id="password"
                 type={showPassword ? "text" : "password"}
                 placeholder={devMode ? "(dev: cualquier contraseña)" : "••••••••"}
@@ -264,7 +264,7 @@ export default function AuthForm(props: AuthFormProps) {
               />
               <button
                 type="button"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-300"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
                 onClick={() => setShowPassword(!showPassword)}
                 tabIndex={-1}
                 aria-label={showPassword ? t("auth.hide_password") : t("auth.show_password")}
@@ -309,7 +309,7 @@ export default function AuthForm(props: AuthFormProps) {
               type="button"
               onClick={handleGoogleSignIn}
               disabled={loading}
-              className="w-full py-3 bg-white/5 hover:bg-white/10 border border-white/20 text-white font-medium rounded-custom transition-all flex items-center justify-center gap-3 disabled:opacity-50"
+              className="w-full py-3 bg-[var(--color-hover)] hover:bg-[var(--color-hover-strong)] border border-[var(--color-border-custom)] text-[var(--color-text)] font-medium rounded-custom transition-all flex items-center justify-center gap-3 disabled:opacity-50"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
@@ -336,10 +336,10 @@ export default function AuthForm(props: AuthFormProps) {
           {!devMode && (
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-white/10" />
+                <div className="w-full border-t border-[var(--color-border-custom)]" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="bg-surface px-3 text-zinc-400">{t("auth.or")}</span>
+                <span className="bg-surface px-3 text-[var(--color-text-muted)]">{t("auth.or")}</span>
               </div>
             </div>
           )}
@@ -362,14 +362,14 @@ export default function AuthForm(props: AuthFormProps) {
         <p className="text-center text-sm">
           <a
             href="/forgot-password"
-            className="text-zinc-400 hover:text-primary-text hover:underline"
+            className="text-[var(--color-text-muted)] hover:text-primary-text hover:underline"
           >
             {t("auth.forgot_link")}
           </a>
         </p>
       )}
 
-      <p className="text-center text-sm text-zinc-400">
+      <p className="text-center text-sm text-[var(--color-text-muted)]">
         {props.mode === "login" ? (
           <>
             {t("auth.no_account")}{" "}
@@ -397,7 +397,7 @@ export default function AuthForm(props: AuthFormProps) {
         )}
       </p>
 
-      <p className="text-center text-sm text-zinc-400">
+      <p className="text-center text-sm text-[var(--color-text-muted)]">
         {t("auth.demo_prefix")}{" "}
         <a href="/demo" className="text-primary-text hover:underline">
           {t("common.try_demo")}
