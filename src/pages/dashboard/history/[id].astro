@@ -16,8 +16,7 @@ import type { Participant } from "@/lib/types";
 const id = Astro.params.id!;
 const currentUserId = Astro.locals.user?.id ?? "";
 const locale = Astro.locals.locale;
-const t = (key: string, params?: Record<string, string | number>) =>
-  translate(locale, key, params);
+const t = (key: string, params?: Record<string, string | number>) => translate(locale, key, params);
 
 // Fan out exercise lookup, its transactions, and sidebar counts in one hop;
 // the IDOR guard below discards everything before rendering if the caller
@@ -30,10 +29,7 @@ const [exercise, rawTxs, sidebarProps] = await Promise.all([
 
 // IDOR guard: the exercise must belong to one of the caller's own
 // registries — otherwise indistinguishable from "does not exist".
-if (
-  exercise &&
-  !Astro.locals.registries.some((r) => r.id === exercise.registry_id)
-) {
+if (exercise && !Astro.locals.registries.some((r) => r.id === exercise.registry_id)) {
   return new Response("Not found", { status: 404 });
 }
 

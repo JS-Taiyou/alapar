@@ -61,7 +61,9 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
     return (
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-2">{t("history.not_found")}</h1>
+          <h1 className="text-2xl font-bold text-[var(--color-text)] mb-2">
+            {t("history.not_found")}
+          </h1>
           <a
             href="/dashboard/history"
             onClick={props.onBack}
@@ -158,7 +160,9 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
                 <div
                   key={tx.id}
                   className={`relative w-full bg-card p-4 sm:p-5 rounded-custom border-l-4 border border-[var(--color-border-custom)] flex justify-between items-center gap-3 ${
-                    isPayment ? "border-l-[var(--color-accent-payment)]" : "border-l-[var(--color-accent-adjustment)]"
+                    isPayment
+                      ? "border-l-[var(--color-accent-payment)]"
+                      : "border-l-[var(--color-accent-adjustment)]"
                   }`}
                 >
                   <EdgeLabel edge="top" tone={isPayment ? "indigo" : "violet"}>
@@ -237,7 +241,13 @@ export default function ExerciseDetailView(props: ExerciseDetailViewProps) {
                   />
                 </div>
                 <AmountBlock
-                  tone={isZero ? "text-[var(--color-text-muted)]" : isPositive ? "text-[var(--color-accent-positive)]" : "text-[var(--color-accent-negative)]"}
+                  tone={
+                    isZero
+                      ? "text-[var(--color-text-muted)]"
+                      : isPositive
+                        ? "text-[var(--color-accent-positive)]"
+                        : "text-[var(--color-accent-negative)]"
+                  }
                   of={t("tx.of_total", { total: formatMoney(perInstallmentTotal) })}
                 >
                   {isZero ? "" : isPositive ? "+" : "-"}${formatMoney(Math.abs(personalBalance))}

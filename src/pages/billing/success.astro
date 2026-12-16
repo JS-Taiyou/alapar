@@ -13,8 +13,7 @@ let activated = false;
 if (checkoutId) {
   try {
     const result = await syncCheckout(checkoutId);
-    activated = !!result &&
-      (result.status === "active" || result.status === "trialing");
+    activated = !!result && (result.status === "active" || result.status === "trialing");
   } catch (err) {
     console.error("[billing] syncCheckout failed:", err);
   }
@@ -23,12 +22,7 @@ if (checkoutId) {
 const locale = Astro.locals.locale;
 ---
 
-<Base
-  title={t(
-    locale,
-    activated ? "billing.success_title" : "billing.success_pending_title",
-  )}
->
+<Base title={t(locale, activated ? "billing.success_title" : "billing.success_pending_title")}>
   <main class="min-h-screen flex items-center justify-center p-6">
     <div class="bg-surface border border-border-custom rounded-custom p-8 w-full max-w-md z-10 text-center">
       <div
@@ -38,16 +32,13 @@ const locale = Astro.locals.locale;
             : "bg-primary/20 text-primary-text"
         }`}
       >
-        <svg
-          class="w-8 h-8"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
-            d={activated
-              ? "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              : "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"}
+            d={
+              activated
+                ? "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                : "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+            }
             stroke-linecap="round"
             stroke-linejoin="round"
             stroke-width="2"
@@ -60,9 +51,7 @@ const locale = Astro.locals.locale;
           : t(locale, "billing.success_pending_title")}
       </h1>
       <p class="text-[var(--color-text-muted)] text-sm mb-6">
-        {activated
-          ? t(locale, "billing.success_desc")
-          : t(locale, "billing.success_pending_desc")}
+        {activated ? t(locale, "billing.success_desc") : t(locale, "billing.success_pending_desc")}
       </p>
       <a
         href="/dashboard"

@@ -136,7 +136,9 @@ export default function Modal(props: ModalProps) {
         <header className="px-4 py-3 sm:px-6 sm:py-4 border-b border-[var(--color-border-custom)] flex justify-between items-center gap-3">
           <div className="min-w-0">
             <h2 className="text-xl font-bold text-[var(--color-text)]">{props.title}</h2>
-            {props.subtitle && <p className="text-sm text-[var(--color-text-muted)] mt-1">{props.subtitle}</p>}
+            {props.subtitle && (
+              <p className="text-sm text-[var(--color-text-muted)] mt-1">{props.subtitle}</p>
+            )}
           </div>
           <button
             type="button"

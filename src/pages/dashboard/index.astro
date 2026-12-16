@@ -9,15 +9,8 @@ import {
   getSpawnCandidates,
   getTransactionPaymentsForRegistry,
 } from "@/lib/store";
-import {
-  getCachedSpawnCandidates,
-  getCachedTransactions,
-} from "@/lib/server-cache";
-import type {
-  BalanceBreakdownEntry,
-  SpawnCandidate,
-  TransactionPayment,
-} from "@/lib/types";
+import { getCachedSpawnCandidates, getCachedTransactions } from "@/lib/server-cache";
+import type { BalanceBreakdownEntry, SpawnCandidate, TransactionPayment } from "@/lib/types";
 import type { EnrichedTransaction } from "@/lib/types";
 
 const registryId = Astro.locals.activeRegistry?.id;
@@ -34,23 +27,14 @@ let lastModified: string | null = null;
 let sidebarProps;
 
 if (registryId && userId) {
-  lastModified = Astro.locals.activeRegistry?.lastModified?.toISOString() ??
-    null;
+  lastModified = Astro.locals.activeRegistry?.lastModified?.toISOString() ?? null;
 
   // All four reads are independent once the middleware resolved activeRegistry
   // — fan them out in one parallel hop instead of four sequential round trips.
   const [cachedTxs, payments, candidates, fetchedSidebar] = await Promise.all([
-    getCachedTransactions(
-      registryId,
-      () => getActiveTransactions(registryId),
-      lastModified,
-    ),
+    getCachedTransactions(registryId, () => getActiveTransactions(registryId), lastModified),
     getTransactionPaymentsForRegistry(registryId),
-    getCachedSpawnCandidates(
-      registryId,
-      () => getSpawnCandidates(registryId),
-      lastModified,
-    ),
+    getCachedSpawnCandidates(registryId, () => getSpawnCandidates(registryId), lastModified),
     getSidebarServerProps(Astro),
   ]);
 
@@ -59,9 +43,7 @@ if (registryId && userId) {
   sidebarProps = fetchedSidebar;
   balance = await calculateBalance(userId, registryId, txs);
 
-  const participantMap = new Map(
-    Astro.locals.participants.map((p) => [p.id, p]),
-  );
+  const participantMap = new Map(Astro.locals.participants.map((p) => [p.id, p]));
   transactions = txs.map((tx) => ({
     ...tx,
     paidByUser: participantMap.get(tx.userPaid) ?? null,
@@ -76,11 +58,7 @@ if (registryId && userId) {
     installmentTotal: c.installmentTotal,
   }));
 
-  balanceBreakdown = calculatePairwiseBreakdown(
-    txs,
-    userId,
-    Astro.locals.participants,
-  );
+  balanceBreakdown = calculatePairwiseBreakdown(txs, userId, Astro.locals.participants);
 
   currentUserId = userId;
 } else {

@@ -503,8 +503,12 @@ export default function EntityManager(props: EntityManagerProps) {
                 </svg>
               </div>
               <div className="space-y-1.5 max-w-sm mx-auto">
-                <p className="text-sm font-semibold text-[var(--color-text)]">{t("entities.empty_title")}</p>
-                <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">{t("entities.empty_desc")}</p>
+                <p className="text-sm font-semibold text-[var(--color-text)]">
+                  {t("entities.empty_title")}
+                </p>
+                <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                  {t("entities.empty_desc")}
+                </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2 pt-1">
                 {QUICK_SUGGESTIONS.map((s) => (
@@ -547,7 +551,9 @@ export default function EntityManager(props: EntityManagerProps) {
                       {initials(entity.name)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-[var(--color-text)] truncate">{entity.name}</p>
+                      <p className="text-sm font-semibold text-[var(--color-text)] truncate">
+                        {entity.name}
+                      </p>
                       <p className="text-xs text-[var(--color-text-muted)] inline-flex items-center gap-1.5 mt-0.5">
                         <KindIcon kind={entity.kind} className="w-3.5 h-3.5 shrink-0" />
                         <span>{isPending ? t("common.saving") : kindLabel(entity.kind)}</span>
@@ -660,7 +666,10 @@ export default function EntityManager(props: EntityManagerProps) {
 
           {/* Name field — matches TransactionModal input style */}
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-[var(--color-text-secondary)]" htmlFor="entity-name">
+            <label
+              className="block text-sm font-medium text-[var(--color-text-secondary)]"
+              htmlFor="entity-name"
+            >
               {t("entities.name_label")}
             </label>
             <input

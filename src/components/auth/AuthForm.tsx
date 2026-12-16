@@ -219,7 +219,10 @@ export default function AuthForm(props: AuthFormProps) {
         <>
           {props.mode === "signup" && (
             <div>
-              <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="name">
+              <label
+                className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5"
+                htmlFor="name"
+              >
                 {t("auth.name")}
               </label>
               <input
@@ -234,7 +237,10 @@ export default function AuthForm(props: AuthFormProps) {
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="email">
+            <label
+              className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5"
+              htmlFor="email"
+            >
               {t("auth.email")}
             </label>
             <input
@@ -248,7 +254,10 @@ export default function AuthForm(props: AuthFormProps) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="password">
+            <label
+              className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5"
+              htmlFor="password"
+            >
               {t("auth.password")}
             </label>
             <div className="relative">
@@ -339,7 +348,9 @@ export default function AuthForm(props: AuthFormProps) {
                 <div className="w-full border-t border-[var(--color-border-custom)]" />
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="bg-surface px-3 text-[var(--color-text-muted)]">{t("auth.or")}</span>
+                <span className="bg-surface px-3 text-[var(--color-text-muted)]">
+                  {t("auth.or")}
+                </span>
               </div>
             </div>
           )}

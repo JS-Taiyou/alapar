@@ -265,13 +265,19 @@ export default function HistoryView(props: HistoryViewProps) {
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-[var(--color-text-secondary)]">{t("history.empty_title")}</h3>
-            <p className="text-[var(--color-text-muted)] mt-2 max-w-xs mx-auto">{t("history.empty_desc")}</p>
+            <h3 className="text-lg font-medium text-[var(--color-text-secondary)]">
+              {t("history.empty_title")}
+            </h3>
+            <p className="text-[var(--color-text-muted)] mt-2 max-w-xs mx-auto">
+              {t("history.empty_desc")}
+            </p>
           </div>
         )}
 
         <footer className="mt-12 text-center border-t border-[var(--color-border-custom)] pt-6">
-          <p className="text-[var(--color-text-muted)] text-xs italic">{t("history.footer_note")}</p>
+          <p className="text-[var(--color-text-muted)] text-xs italic">
+            {t("history.footer_note")}
+          </p>
         </footer>
       </div>
     </main>

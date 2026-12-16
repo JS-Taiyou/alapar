@@ -67,7 +67,10 @@ export default function ForgotPassword(props: ForgotPasswordProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="forgot-email">
+        <label
+          className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5"
+          htmlFor="forgot-email"
+        >
           {t("auth.email")}
         </label>
         <input

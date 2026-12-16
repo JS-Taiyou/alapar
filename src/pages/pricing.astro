@@ -15,30 +15,25 @@ import { formatDate, t as translate } from "@/lib/i18n";
  * because the lightweight branch doesn't populate it).
  */
 
-const interval = Astro.url.searchParams.get("interval") === "yearly"
-  ? "yearly"
-  : "monthly";
+const interval = Astro.url.searchParams.get("interval") === "yearly" ? "yearly" : "monthly";
 
 const prices = await getPrices();
 
-const alreadySubscribed = Astro.url.searchParams.get("already_subscribed") ===
-  "1";
+const alreadySubscribed = Astro.url.searchParams.get("already_subscribed") === "1";
 
 const locale = Astro.locals.locale;
-const t = (key: string, params?: Record<string, string | number>) =>
-  translate(locale, key, params);
+const t = (key: string, params?: Record<string, string | number>) => translate(locale, key, params);
 
 const { userSub, freeGroupsCount, hasGrandfatheredOwned, hasNoRegistries } =
   await getPricingSessionState(Astro.locals.user?.id ?? null);
 
 const isAuthed = Astro.locals.user !== null;
 const price = interval === "yearly" ? prices.yearly : prices.monthly;
-const periodLabel = t(
-  interval === "yearly" ? "pricing.per_year" : "pricing.per_month",
-);
-const yearlyDiscount = prices.monthly > 0 && prices.yearly > 0
-  ? Math.round((1 - prices.yearly / (prices.monthly * 12)) * 100)
-  : 0;
+const periodLabel = t(interval === "yearly" ? "pricing.per_year" : "pricing.per_month");
+const yearlyDiscount =
+  prices.monthly > 0 && prices.yearly > 0
+    ? Math.round((1 - prices.yearly / (prices.monthly * 12)) * 100)
+    : 0;
 
 const freeFeatures = [
   t("pricing.free_registries", { n: FREE_LIMITS.maxOwnedRegistries }),
@@ -54,14 +49,13 @@ const proFeatures = [
   t("pricing.pro_history"),
 ];
 
-const intervalHref = (next: "monthly" | "yearly") =>
-  `/pricing?interval=${next}`;
+const intervalHref = (next: "monthly" | "yearly") => `/pricing?interval=${next}`;
 const activeUntilText = userSub?.currentPeriodEnd
   ? formatDate(new Date(userSub.currentPeriodEnd), locale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  })
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    })
   : null;
 ---
 
@@ -108,9 +102,7 @@ const activeUntilText = userSub?.currentPeriodEnd
           >
             {t("billing.yearly")}
             {yearlyDiscount >= 5 && (
-              <span class="ml-1.5 text-[10px] font-bold text-emerald-400">
-                −{yearlyDiscount}%
-              </span>
+              <span class="ml-1.5 text-[10px] font-bold text-emerald-400">−{yearlyDiscount}%</span>
             )}
           </a>
         </div>
@@ -127,9 +119,7 @@ const activeUntilText = userSub?.currentPeriodEnd
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {/* Free tier */}
         <div class="bg-surface border border-border-custom rounded-custom p-6 sm:p-8 flex flex-col">
-          <h2 class="text-lg font-bold text-[var(--color-text)]">
-            {t("pricing.free_name")}
-          </h2>
+          <h2 class="text-lg font-bold text-[var(--color-text)]">{t("pricing.free_name")}</h2>
           <p class="mt-3 mb-6">
             <span class="text-4xl font-bold text-[var(--color-text)]">$0</span>
           </p>
@@ -151,23 +141,15 @@ const activeUntilText = userSub?.currentPeriodEnd
         {/* Pro tier — never clip this card (overflow-hidden): the PRO badge
             sits across the top border. */}
         <div class="relative bg-surface border border-primary rounded-custom p-6 sm:p-8 flex flex-col">
-          <span
-            class="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-semibold uppercase tracking-widest bg-primary text-white px-3 py-1 rounded-full"
-          >
+          <span class="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-semibold uppercase tracking-widest bg-primary text-white px-3 py-1 rounded-full">
             {t("billing.pro_badge")}
           </span>
-          <h2 class="text-lg font-bold text-[var(--color-text)]">
-            {t("pricing.pro_name")}
-          </h2>
+          <h2 class="text-lg font-bold text-[var(--color-text)]">{t("pricing.pro_name")}</h2>
           <p class="mt-3 mb-2">
-            <span class="text-4xl font-bold text-[var(--color-text)]">
-              ${price.toFixed(2)}
-            </span>
+            <span class="text-4xl font-bold text-[var(--color-text)]">${price.toFixed(2)}</span>
             <span class="text-[var(--color-text-muted)]">{periodLabel}</span>
           </p>
-          <p class="text-xs text-[var(--color-text-muted)] mb-6">
-            {t("pricing.pro_includes")}
-          </p>
+          <p class="text-xs text-[var(--color-text-muted)] mb-6">{t("pricing.pro_includes")}</p>
           <FeatureList items={proFeatures} />
 
           <div class="mt-8 flex flex-col gap-3">
@@ -192,7 +174,8 @@ const activeUntilText = userSub?.currentPeriodEnd
               <div class="text-center space-y-2">
                 <p class="text-sm font-semibold text-emerald-400">
                   {t("pricing.active_badge")} ✓
-                  {activeUntilText && !userSub.cancelScheduled &&
+                  {activeUntilText &&
+                    !userSub.cancelScheduled &&
                     ` · ${t("pricing.active_until", { date: activeUntilText })}`}
                 </p>
                 <BillingActions

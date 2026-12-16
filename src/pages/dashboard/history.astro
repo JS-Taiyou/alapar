@@ -10,8 +10,7 @@ import type { Exercise } from "@/lib/types";
 const registryId = Astro.locals.activeRegistry?.id;
 const userId = Astro.locals.user?.id ?? "";
 const locale = Astro.locals.locale;
-const t = (key: string, params?: Record<string, string | number>) =>
-  translate(locale, key, params);
+const t = (key: string, params?: Record<string, string | number>) => translate(locale, key, params);
 
 const [fetchedExercises, sidebarProps] = await Promise.all([
   registryId ? getExercises(registryId) : Promise.resolve([] as Exercise[]),

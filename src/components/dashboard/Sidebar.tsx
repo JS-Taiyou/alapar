@@ -951,7 +951,9 @@ export default function Sidebar(props: SidebarProps) {
         {props.showUpgrade && activeRegistryId && (
           <UpgradeButton locale={props.locale ?? "es"} collapsed={collapsed && !mobileOpen} />
         )}
-        <div className={`flex items-center gap-2 my-1 ${collapsed && !mobileOpen ? "justify-center" : ""}`}>
+        <div
+          className={`flex items-center gap-2 my-1 ${collapsed && !mobileOpen ? "justify-center" : ""}`}
+        >
           {(!collapsed || mobileOpen) && <LocaleToggle locale={props.locale ?? "es"} full />}
           <ThemeToggle large={collapsed && !mobileOpen} />
         </div>
@@ -1089,7 +1091,9 @@ export default function Sidebar(props: SidebarProps) {
             ) : (
               <div className="space-y-3">
                 <div className="text-center">
-                  <p className="text-sm text-[var(--color-text-muted)] mb-2">{t("sidebar.invite_code_label")}</p>
+                  <p className="text-sm text-[var(--color-text-muted)] mb-2">
+                    {t("sidebar.invite_code_label")}
+                  </p>
                   <div className="flex items-center justify-center gap-2">
                     <span className="text-3xl font-mono font-bold text-[var(--color-text)] tracking-widest">
                       {inviteCode}
@@ -1117,7 +1121,9 @@ export default function Sidebar(props: SidebarProps) {
                     </button>
                   </div>
                   {copied && (
-                    <p className="text-xs text-[var(--color-accent-positive)] mt-1">{t("sidebar.invite_copied")}</p>
+                    <p className="text-xs text-[var(--color-accent-positive)] mt-1">
+                      {t("sidebar.invite_copied")}
+                    </p>
                   )}
                 </div>
                 <p className="text-xs text-[var(--color-text-muted)] text-center">
@@ -1127,7 +1133,9 @@ export default function Sidebar(props: SidebarProps) {
                 </p>
               </div>
             )}
-            {inviteError && <p className="text-sm text-[var(--color-accent-negative)]">{inviteError}</p>}
+            {inviteError && (
+              <p className="text-sm text-[var(--color-accent-negative)]">{inviteError}</p>
+            )}
           </div>
         </Modal>
       )}

@@ -104,12 +104,16 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
         </div>
         <p
           className={`text-2xl sm:text-3xl lg:text-4xl font-bold mt-1 truncate tracking-tight ${
-            displayBalance >= 0 ? "text-[var(--color-accent-positive)]" : "text-[var(--color-accent-negative)]"
+            displayBalance >= 0
+              ? "text-[var(--color-accent-positive)]"
+              : "text-[var(--color-accent-negative)]"
           }`}
         >
           {balanceStr}
         </p>
-        <span className="block truncate text-xs sm:text-sm text-[var(--color-text-muted)] mt-0.5">{caption}</span>
+        <span className="block truncate text-xs sm:text-sm text-[var(--color-text-muted)] mt-0.5">
+          {caption}
+        </span>
       </button>
 
       {showPopover && (
@@ -124,7 +128,9 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
               <h3 id={popoverTitleId} className="text-sm font-semibold text-[var(--color-text)]">
                 {t("balance.breakdown_title")}
               </h3>
-              <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{t("balance.breakdown_subtitle")}</p>
+              <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                {t("balance.breakdown_subtitle")}
+              </p>
             </div>
 
             {entries.length === 0 ? (
@@ -165,7 +171,9 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
                             >
                               {userInitials}
                             </div>
-                            <span className="text-sm text-[var(--color-text-secondary)]">{entry.userName}</span>
+                            <span className="text-sm text-[var(--color-text-secondary)]">
+                              {entry.userName}
+                            </span>
                           </div>
                           <span className="text-sm font-semibold text-[var(--color-accent-positive)]">
                             +$
@@ -200,7 +208,9 @@ export default function BalanceBreakdown(props: BalanceBreakdownProps) {
                             >
                               {userInitials}
                             </div>
-                            <span className="text-sm text-[var(--color-text-secondary)]">{entry.userName}</span>
+                            <span className="text-sm text-[var(--color-text-secondary)]">
+                              {entry.userName}
+                            </span>
                           </div>
                           <span className="text-sm font-semibold text-[var(--color-accent-negative)]">
                             -$

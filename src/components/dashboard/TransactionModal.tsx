@@ -23,7 +23,13 @@ import {
   resolveTransactionSplit,
   untouchedSplit,
 } from "../../lib/calculations";
-import { formatMoney, initials, sanitizeDecimal, sanitizeInteger, contrastText } from "../../lib/format";
+import {
+  formatMoney,
+  initials,
+  sanitizeDecimal,
+  sanitizeInteger,
+  contrastText,
+} from "../../lib/format";
 import Modal from "../ui/Modal";
 import { showUpgradeToast } from "../ui/toast-store";
 import { formatDate, type Locale, t as translate } from "../../lib/i18n";
@@ -985,7 +991,13 @@ export default function TransactionModal(props: TransactionModalProps) {
   const splitFeedback = (id: string) =>
     splitCheck && (
       <span id={id} role="status" className="font-medium not-italic">
-        <span className={splitCheck.ok ? "text-[var(--color-accent-positive)]" : "text-[var(--color-accent-negative)]"}>
+        <span
+          className={
+            splitCheck.ok
+              ? "text-[var(--color-accent-positive)]"
+              : "text-[var(--color-accent-negative)]"
+          }
+        >
           {splitCheck.ok
             ? t("modal.split_complete")
             : splitCheck.difference > 0
@@ -1071,7 +1083,10 @@ export default function TransactionModal(props: TransactionModalProps) {
         className="p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto max-h-[75vh]"
       >
         <div className="space-y-2">
-          <label className="block text-sm font-medium text-[var(--color-text-secondary)]" htmlFor="description">
+          <label
+            className="block text-sm font-medium text-[var(--color-text-secondary)]"
+            htmlFor="description"
+          >
             {t("modal.description")}
           </label>
           <input
@@ -1091,7 +1106,10 @@ export default function TransactionModal(props: TransactionModalProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-6">
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-[var(--color-text-secondary)]" htmlFor="total-amount">
+            <label
+              className="block text-sm font-medium text-[var(--color-text-secondary)]"
+              htmlFor="total-amount"
+            >
               {isPago
                 ? t("modal.amount_payment")
                 : expenseType === "parcialidad" && installmentInputMode === "installment"
@@ -1099,7 +1117,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                   : t("modal.amount_total")}
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]">$</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]">
+                $
+              </span>
               <input
                 className="block w-full pl-8 pr-4 py-2.5 bg-background border border-border-field rounded-custom text-[var(--color-text)] text-lg font-semibold focus:ring-primary-text focus:border-primary-text"
                 id="total-amount"
@@ -1176,7 +1196,9 @@ export default function TransactionModal(props: TransactionModalProps) {
           </div>
           {!isPago && (
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-[var(--color-text-secondary)]">{t("modal.type")}</label>
+              <label className="block text-sm font-medium text-[var(--color-text-secondary)]">
+                {t("modal.type")}
+              </label>
               <div
                 className="flex gap-1 p-1 bg-background border border-border-field rounded-custom"
                 data-tour="expense-type"
@@ -1254,7 +1276,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                       </option>
                     ))}
                   </select>
-                  <span className="text-[var(--color-text-muted)]">{t("modal.installment_of")}</span>
+                  <span className="text-[var(--color-text-muted)]">
+                    {t("modal.installment_of")}
+                  </span>
                   <input
                     className="block w-20 px-4 py-2 bg-background border border-border-field rounded-custom text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text"
                     type="text"
@@ -1283,7 +1307,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                       }
                     }}
                   />
-                  <span className="text-[var(--color-text-muted)]">{t("modal.installment_months")}</span>
+                  <span className="text-[var(--color-text-muted)]">
+                    {t("modal.installment_months")}
+                  </span>
                 </div>
               </div>
             </div>
@@ -1292,7 +1318,10 @@ export default function TransactionModal(props: TransactionModalProps) {
 
         {!isPago && (
           <div className="space-y-2">
-            <label className="block text-sm font-medium text-[var(--color-text-secondary)]" htmlFor="payer-select">
+            <label
+              className="block text-sm font-medium text-[var(--color-text-secondary)]"
+              htmlFor="payer-select"
+            >
               {t("modal.payer")}
             </label>
             <select
@@ -1346,7 +1375,10 @@ export default function TransactionModal(props: TransactionModalProps) {
                             <div className="flex items-center gap-3">
                               <div
                                 className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                                style={{ backgroundColor: user.color, color: contrastText(user.color) }}
+                                style={{
+                                  backgroundColor: user.color,
+                                  color: contrastText(user.color),
+                                }}
                               >
                                 {userInitials}
                               </div>
@@ -1490,14 +1522,19 @@ export default function TransactionModal(props: TransactionModalProps) {
                           <div className="flex items-center gap-2">
                             <div
                               className="h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-                              style={{ backgroundColor: user.color, color: contrastText(user.color) }}
+                              style={{
+                                backgroundColor: user.color,
+                                color: contrastText(user.color),
+                              }}
                             >
                               {userInitials}
                             </div>
                             <span className="text-sm font-medium text-[var(--color-text)] truncate">
                               {user.name}
                               {user.id === currentUserId && (
-                                <span className="text-[var(--color-text-muted)] ml-1">{t("common.you_label")}</span>
+                                <span className="text-[var(--color-text-muted)] ml-1">
+                                  {t("common.you_label")}
+                                </span>
                               )}
                               {props.entityIds.has(user.id) && (
                                 <span className="text-xs ml-1 px-1 py-0.5 rounded bg-[var(--color-hover-strong)] text-[var(--color-text-muted)]">
@@ -1509,7 +1546,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                           {bd && Math.abs(bd.amount) >= 0.01 && (
                             <span
                               className={`text-xs font-semibold ${
-                                bd.amount > 0 ? "text-[var(--color-accent-positive)]" : "text-[var(--color-accent-negative)]"
+                                bd.amount > 0
+                                  ? "text-[var(--color-accent-positive)]"
+                                  : "text-[var(--color-accent-negative)]"
                               } ml-8`}
                             >
                               {bd.amount > 0
@@ -1646,7 +1685,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                               <div className="min-w-0 flex-1">
                                 <p
                                   className={`text-sm font-medium truncate ${
-                                    isSelected ? "text-[var(--color-accent-positive)]" : "text-[var(--color-text)]"
+                                    isSelected
+                                      ? "text-[var(--color-accent-positive)]"
+                                      : "text-[var(--color-text)]"
                                   }`}
                                 >
                                   {etx.description}
@@ -1706,7 +1747,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                                 <div
                                   key={a.expenseId}
                                   className={`flex flex-col gap-1${
-                                    idx > 0 ? " pt-2 border-t border-[var(--color-border-custom)]" : ""
+                                    idx > 0
+                                      ? " pt-2 border-t border-[var(--color-border-custom)]"
+                                      : ""
                                   }`}
                                 >
                                   <div className="flex justify-between items-center text-xs">
@@ -1735,7 +1778,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                                     {!isFull && (
                                       <span
                                         className={`${
-                                          coverage >= 0.5 ? "text-[var(--color-accent-expense)]" : "text-[var(--color-accent-negative)]"
+                                          coverage >= 0.5
+                                            ? "text-[var(--color-accent-expense)]"
+                                            : "text-[var(--color-accent-negative)]"
                                         } font-medium`}
                                       >
                                         {barWidth}%
@@ -1829,14 +1874,19 @@ export default function TransactionModal(props: TransactionModalProps) {
                           <div className="flex items-center gap-3">
                             <div
                               className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                              style={{ backgroundColor: user.color, color: contrastText(user.color) }}
+                              style={{
+                                backgroundColor: user.color,
+                                color: contrastText(user.color),
+                              }}
                             >
                               {userInitials}
                             </div>
                             <span className="text-sm font-medium text-[var(--color-text)]">
                               {user.name}
                               {user.id === currentUserId && (
-                                <span className="text-[var(--color-text-muted)] ml-1">{t("common.you_label")}</span>
+                                <span className="text-[var(--color-text-muted)] ml-1">
+                                  {t("common.you_label")}
+                                </span>
                               )}
                               {props.entityIds.has(user.id) && (
                                 <span className="text-xs ml-1 px-1.5 py-0.5 rounded bg-[var(--color-hover-strong)] text-[var(--color-text-muted)]">
@@ -1908,14 +1958,18 @@ export default function TransactionModal(props: TransactionModalProps) {
                     </td>
                     <td
                       className={`px-4 py-2 text-right text-xs font-bold ${
-                        splitTotalOk ? "text-[var(--color-text)]" : "text-[var(--color-accent-negative)]"
+                        splitTotalOk
+                          ? "text-[var(--color-text)]"
+                          : "text-[var(--color-accent-negative)]"
                       }`}
                     >
                       {totalPct.toFixed(2)}%
                     </td>
                     <td
                       className={`px-4 py-2 text-right text-xs font-bold ${
-                        splitTotalOk ? "text-[var(--color-text)]" : "text-[var(--color-accent-negative)]"
+                        splitTotalOk
+                          ? "text-[var(--color-text)]"
+                          : "text-[var(--color-accent-negative)]"
                       }`}
                     >
                       {money(totalSplitAmount)}
@@ -1946,7 +2000,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                         >
                           {user.name}
                           {user.id === currentUserId && (
-                            <span className="text-[var(--color-text-muted)] ml-1">{t("common.you_label")}</span>
+                            <span className="text-[var(--color-text-muted)] ml-1">
+                              {t("common.you_label")}
+                            </span>
                           )}
                           {props.entityIds.has(user.id) && (
                             <span className="text-xs ml-1 px-1 py-0.5 rounded bg-[var(--color-hover-strong)] text-[var(--color-text-muted)]">
@@ -1957,9 +2013,13 @@ export default function TransactionModal(props: TransactionModalProps) {
                       </div>
                       <div className="shrink-0 text-right">
                         <div className="flex items-center justify-end gap-1 text-sm">
-                          {splitMode === "fixed" && <span className="text-[var(--color-text-muted)]">$</span>}
+                          {splitMode === "fixed" && (
+                            <span className="text-[var(--color-text-muted)]">$</span>
+                          )}
                           {splitMode === "auto" ? (
-                            <span className="font-medium text-[var(--color-text)]">{money(splitAmount)}</span>
+                            <span className="font-medium text-[var(--color-text)]">
+                              {money(splitAmount)}
+                            </span>
                           ) : (
                             <input
                               className={`${splitMode === "fixed" ? "w-20" : "w-16"} px-2 py-1 bg-background border border-border-field rounded text-right text-sm font-medium text-[var(--color-text)] focus:ring-primary-text focus:border-primary-text`}
@@ -1979,7 +2039,9 @@ export default function TransactionModal(props: TransactionModalProps) {
                               }}
                             />
                           )}
-                          {splitMode === "percentage" && <span className="text-[var(--color-text-muted)]">%</span>}
+                          {splitMode === "percentage" && (
+                            <span className="text-[var(--color-text-muted)]">%</span>
+                          )}
                         </div>
                         <div className="text-xs text-[var(--color-text-muted)]">
                           {splitMode === "percentage" ? money(splitAmount) : splitPercentage}
@@ -1996,14 +2058,18 @@ export default function TransactionModal(props: TransactionModalProps) {
                     <div className="flex items-center gap-4">
                       <span
                         className={`text-xs font-bold ${
-                          splitTotalOk ? "text-[var(--color-text)]" : "text-[var(--color-accent-negative)]"
+                          splitTotalOk
+                            ? "text-[var(--color-text)]"
+                            : "text-[var(--color-accent-negative)]"
                         }`}
                       >
                         {totalPct.toFixed(2)}%
                       </span>
                       <span
                         className={`text-xs font-bold ${
-                          splitTotalOk ? "text-[var(--color-text)]" : "text-[var(--color-accent-negative)]"
+                          splitTotalOk
+                            ? "text-[var(--color-text)]"
+                            : "text-[var(--color-accent-negative)]"
                         }`}
                       >
                         {money(totalSplitAmount)}

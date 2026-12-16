@@ -335,7 +335,9 @@ export default function DemoTour(props: DemoTourProps) {
           <div className="fixed inset-0 z-40" onClick={() => setShowMenu(false)} />
           {/* Menu card: above its own backdrop, below the mobile drawer */}
           <div className="absolute bottom-24 right-4 sm:bottom-52 sm:left-4 sm:right-auto md:bottom-24 md:left-8 z-40 bg-surface border border-border-custom rounded-custom shadow-2xl p-4 w-72 animate-fade-up">
-            <h3 className="text-sm font-bold text-[var(--color-text)] mb-3">{t("tour.menu_title")}</h3>
+            <h3 className="text-sm font-bold text-[var(--color-text)] mb-3">
+              {t("tour.menu_title")}
+            </h3>
             <p className="text-xs text-[var(--color-text-muted)] mb-4">{t("tour.menu_desc")}</p>
             <button
               type="button"

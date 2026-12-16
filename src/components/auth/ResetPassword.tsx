@@ -119,7 +119,11 @@ export default function ResetPassword(props: ResetPasswordProps) {
   }
 
   if (!sessionReady) {
-    return <div className="text-center text-[var(--color-text-muted)] text-sm py-4">{t("reset.verifying")}</div>;
+    return (
+      <div className="text-center text-[var(--color-text-muted)] text-sm py-4">
+        {t("reset.verifying")}
+      </div>
+    );
   }
 
   if (success) {
@@ -141,7 +145,10 @@ export default function ResetPassword(props: ResetPasswordProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5" htmlFor="new-password">
+        <label
+          className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1.5"
+          htmlFor="new-password"
+        >
           {t("reset.new_password")}
         </label>
         <div className="relative">

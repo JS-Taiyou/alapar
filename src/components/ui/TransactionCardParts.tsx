@@ -67,9 +67,7 @@ export function PaidByMeta(props: {
         <span className="shrink-0">
           {formatDate(props.createdAt, locale)} &bull; {formatTime(props.createdAt, locale)}
         </span>
-        {props.paidByUser && name && (
-          <span className={`inline-flex w-fit ${badge}`}>{name}</span>
-        )}
+        {props.paidByUser && name && <span className={`inline-flex w-fit ${badge}`}>{name}</span>}
       </div>
     </div>
   );

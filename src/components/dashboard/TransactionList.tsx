@@ -261,7 +261,13 @@ function TransactionCardClickable(props: {
         />
       </div>
       <AmountBlock
-        tone={isZero ? "text-[var(--color-text-muted)]" : isPositive ? "text-[var(--color-accent-positive)]" : "text-[var(--color-accent-negative)]"}
+        tone={
+          isZero
+            ? "text-[var(--color-text-muted)]"
+            : isPositive
+              ? "text-[var(--color-accent-positive)]"
+              : "text-[var(--color-accent-negative)]"
+        }
         of={t("tx.of_total", { total: formatMoney(perInstallmentTotal) })}
       >
         {isZero ? "" : isPositive ? "+" : "-"}${formatMoney(Math.abs(remainingBalance))}
@@ -511,7 +517,9 @@ export default function TransactionList(props: TransactionListProps) {
               />
             </svg>
           </div>
-          <h3 className="text-2xl font-bold text-[var(--color-text)]">{t("tx.single_user_title")}</h3>
+          <h3 className="text-2xl font-bold text-[var(--color-text)]">
+            {t("tx.single_user_title")}
+          </h3>
           <p className="text-[var(--color-text-muted)] text-base leading-relaxed">
             {t("tx.single_user_desc")}{" "}
             <span
@@ -715,7 +723,9 @@ export default function TransactionList(props: TransactionListProps) {
                 />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-[var(--color-text-secondary)]">{t("tx.empty_title")}</h3>
+            <h3 className="text-lg font-medium text-[var(--color-text-secondary)]">
+              {t("tx.empty_title")}
+            </h3>
             <p className="text-[var(--color-text-muted)] mt-2">{t("tx.empty_desc")}</p>
           </div>
         ) : filteredTransactions.length === 0 ? (

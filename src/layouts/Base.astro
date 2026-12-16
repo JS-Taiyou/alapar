@@ -60,7 +60,9 @@ const { title = "A la par", transitions = true, frame = false } = Astro.props;
     />
     <title>{title}</title>
   </head>
-  <body class={`font-sans bg-background text-slate-100 ${frame ? "h-full overflow-hidden" : "min-h-screen"}`}>
+  <body
+    class={`font-sans bg-background text-slate-100 ${frame ? "h-full overflow-hidden" : "min-h-screen"}`}
+  >
     <slot />
     <script is:inline src="/sw-register.js"></script>
   </body>

@@ -11,12 +11,7 @@ const t = (key: string) => translate(locale, key);
   <AuthCardLayout>
     <div class="text-center mb-8">
       <div class="inline-flex items-center justify-center p-3 bg-primary rounded-custom mb-4">
-        <svg
-          class="h-8 w-8 text-white"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
+        <svg class="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path
             d="M12 4v16m8-8H4"
             stroke-linecap="round"
@@ -26,9 +21,7 @@ const t = (key: string) => translate(locale, key);
         </svg>
       </div>
       <h1 class="text-2xl font-bold text-[var(--color-text)]">{t("registry.new")}</h1>
-      <p class="text-[var(--color-text-muted)] text-sm mt-2">
-        {t("registry.new_desc")}
-      </p>
+      <p class="text-[var(--color-text-muted)] text-sm mt-2">{t("registry.new_desc")}</p>
     </div>
     <form action="/api/registries" method="POST" class="space-y-5">
       <div>
